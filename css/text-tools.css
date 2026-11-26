@@ -1,0 +1,13 @@
+.clobox-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block:10px}
+.clobox-steps {margin:8px 0;padding-inline-start:1.7rem}
+.clobox-steps li {padding-block:4px;overflow-wrap:anywhere}
+.clobox-steps button {margin-inline-start:6px}
+.clobox-diff {white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;max-height:320px;overflow:auto}
+.clobox-diff del,.clobox-diff ins {color:var(--text);border-radius:3px}
+.clobox-diff del {background:#762e41}
+.clobox-diff ins {background:#176247;text-decoration:none}
+.clobox-params {display:grid;gap:8px}
+.clobox-param {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px}
+.clobox-file {display:grid;gap:12px}
+.clobox-file .field {margin:0}
+.clobox-file [hidden] {display:none!important}
