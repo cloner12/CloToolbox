@@ -26,7 +26,7 @@
       do { window.crypto.getRandomValues(buf); } while (buf[0] >= limit);
       return buf[0] % max;
     }
-    return Math.floor(Math.random() * max);
+    throw new Error(ui('تولید تصادفی امن در این مرورگر در دسترس نیست.'));
   }
 
   function shuffle(list) {
@@ -208,6 +208,13 @@
     }
 
     function generate(addToHistory) {
+      if (!window.crypto?.getRandomValues) {
+        $('#passValue').textContent = ui('تولید رمز امن در این مرورگر در دسترس نیست.');
+        $('#passBadge').className = 'badge bad';
+        $('#passBadge').textContent = ui('نیازمند Web Crypto');
+        $('#passMeta').textContent = '';
+        return;
+      }
       const length = Number($('#passLen').value);
       let chars = pool();
       if (!chars) {
@@ -249,8 +256,8 @@
   function uuidV4() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
     const bytes = new Uint8Array(16);
-    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
-    else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    if (!window.crypto?.getRandomValues) throw new Error(ui('تولید تصادفی امن در این مرورگر در دسترس نیست.'));
+    window.crypto.getRandomValues(bytes);
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
     const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -259,8 +266,8 @@
 
   function uuidV7() {
     const bytes = new Uint8Array(16);
-    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
-    else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    if (!window.crypto?.getRandomValues) throw new Error(ui('تولید تصادفی امن در این مرورگر در دسترس نیست.'));
+    window.crypto.getRandomValues(bytes);
     let ts = BigInt(Date.now());
     for (let i = 5; i >= 0; i--) {
       bytes[i] = Number(ts & 255n);
@@ -298,7 +305,14 @@
 
     function generate() {
       const count = Number($('#uuidCount').value);
-      list = Array.from({ length: count }, () => (version === 'v7' ? uuidV7() : uuidV4()));
+      try {
+        list = Array.from({ length: count }, () => (version === 'v7' ? uuidV7() : uuidV4()));
+      } catch {
+        list = [];
+        $('#uuidList').textContent = ui('تولید شناسه امن در این مرورگر در دسترس نیست.');
+        $('#uuidStat').textContent = ui('نیازمند Web Crypto');
+        return;
+      }
       $('#uuidList').innerHTML = list.map((id) =>
         '<div class="uuid-row"><code>' + id + '</code><button type="button" class="icon-btn" data-copy="' + id + '" aria-label="کپی">' + icon('copy') + '</button></div>'
       ).join('');
@@ -717,9 +731,10 @@
           '<button type="button" class="btn btn-soft btn-sm" id="textSaveRecipe" disabled>ذخیرهٔ ترکیب</button>' +
           '<select id="textRecipes" aria-label="ترکیب‌های ذخیره‌شده"></select>' +
           '<button type="button" class="btn btn-ghost btn-sm" id="textLoadRecipe">بارگذاری</button>' +
-          '<button type="button" class="btn btn-ghost btn-sm" id="textDeleteRecipe">حذف ذخیره</button></div>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="textDeleteRecipe">حذف ذخیره</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="textClearRecipes">پاک کردن همه</button></div>' +
         '<div class="note info" style="margin-top:13px">' + icon('text') +
-          '<div>تبدیل‌ها روی متن کامل اعمال می‌شوند و برای پاک‌سازی سریع متن‌های کپی‌شده از وب یا فایل مناسب‌اند. متن شما جایی ارسال نمی‌شود.</div>' +
+          '<div>تبدیل‌ها روی متن کامل اعمال می‌شوند و برای پاک‌سازی سریع متن‌های کپی‌شده از وب یا فایل مناسب‌اند. متن شما جایی ارسال نمی‌شود. ترکیب‌های ذخیره‌شده بدون رمزنگاری در مرورگر می‌مانند و پس از ۳۰ روز خودکار حذف می‌شوند.</div>' +
         '</div>' +
       '</div>';
 
@@ -747,7 +762,12 @@
     let recipes = [];
     try {
       const saved = JSON.parse(localStorage.getItem('clobox.text.recipes') || '[]');
-      if (Array.isArray(saved)) recipes = saved.filter((recipe) => typeof recipe?.name === 'string' && Array.isArray(recipe.steps));
+      const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      if (Array.isArray(saved)) {
+        recipes = saved.filter((recipe) => typeof recipe?.name === 'string' && Array.isArray(recipe.steps))
+          .flatMap((recipe) => Number.isFinite(recipe.savedAt) ? (recipe.savedAt >= cutoff ? [recipe] : []) : [{ ...recipe, savedAt: Date.now() }]);
+        if (recipes.length !== saved.length || saved.some((recipe) => !Number.isFinite(recipe?.savedAt))) localStorage.setItem('clobox.text.recipes', JSON.stringify(recipes));
+      }
     } catch { /* Storage is optional. */ }
 
     function runStep(step, source) {
@@ -882,7 +902,7 @@
     $('#textSaveRecipe').onclick = () => {
       const name = $('#textRecipeName').value.trim();
       if (!name) return toast('برای ترکیب یک نام بنویس', 'err');
-      recipes = [...recipes.filter((recipe) => recipe.name !== name), { name, steps: [...steps] }];
+      recipes = [...recipes.filter((recipe) => recipe.name !== name), { name, steps: [...steps], savedAt: Date.now() }];
       if (saveRecipes()) toast('ترکیب ذخیره شد');
       renderRecipes(name);
     };
@@ -899,6 +919,14 @@
       recipes = recipes.filter((recipe) => recipe.name !== name);
       saveRecipes();
       renderRecipes();
+    };
+    $('#textClearRecipes').onclick = () => {
+      if (!recipes.length) return;
+      if (!confirm(ui('همهٔ ترکیب‌های ذخیره‌شده پاک شوند؟'))) return;
+      recipes = [];
+      saveRecipes();
+      renderRecipes();
+      toast(ui('همهٔ ترکیب‌ها پاک شدند'));
     };
     renderRecipes();
 

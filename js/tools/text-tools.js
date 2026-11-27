@@ -330,6 +330,7 @@
     const ascii = (start, length) => String.fromCharCode(...bytes.slice(start, start + length));
     const name = file.name.toLowerCase();
     const audioMime = file.type.startsWith('audio/');
+    const mp3 = /\.mp3$/.test(name) || /^audio\/(?:mpeg|mp3)$/i.test(file.type);
     if (sameBytes(bytes, [82, 73, 70, 70]) && ascii(8, 4) === 'WAVE') return ['wav', 'audio/wav'];
     if (sameBytes(bytes, [102, 76, 97, 67])) return ['flac', 'audio/flac'];
     if (sameBytes(bytes, [79, 103, 103, 83]) && (audioMime || /\.(ogg|oga|opus)$/.test(name))) {
@@ -345,6 +346,7 @@
     }
     if ((bytes[0] & 0xff) === 0xff && (bytes[1] & 0xf6) === 0xf0) return ['aac', 'audio/aac'];
     if ((bytes[0] & 0xff) === 0xff && (bytes[1] & 0xe0) === 0xe0) return ['mp3', 'audio/mpeg'];
+    if (mp3) return ['mp3', 'audio/mpeg'];
     throw Error('فایل موسیقی باید WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR یا WMA باشد.');
   }
   async function carrierType(file, carrier) {
@@ -503,7 +505,7 @@
     return { ...part, blob: file.slice(payloadStart, payloadEnd) };
   }
 
-  // Store entries as Blob slices so the source photos and large output do not need one giant array buffer.
+  // Store entries as Blob slices so carrier files and output do not need one giant array buffer.
   async function storedZip(entries) {
     const body = [];
     const central = [];

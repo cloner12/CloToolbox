@@ -123,7 +123,7 @@
       const absolute = shared < 0n ? -shared : shared;
       const baseShare = absolute / count;
       const remainder = absolute % count;
-      const personal = values.orders.map((order, index) => {
+      let personal = values.orders.map((order, index) => {
         const sharedShare = sign * (baseShare + (BigInt(index) < remainder ? 1n : 0n));
         return {
           name: order.name,
@@ -132,6 +132,19 @@
           total: order.amount + sharedShare,
         };
       });
+      let collected = total;
+      let roundingExtra = 0n;
+      let rounded = false;
+      if (values.roundUp) {
+        const step = values.currency === 'rial' ? values.roundStep * 10n : values.roundStep;
+        personal = personal.map((person) => ({
+          ...person,
+          total: person.total < 0n ? person.total : roundUpToStep(person.total, step),
+        }));
+        collected = personal.reduce((sum, person) => sum + person.total, 0n);
+        roundingExtra = collected - total;
+        rounded = true;
+      }
       return {
         tax,
         total,
@@ -141,9 +154,9 @@
         higher: 0n,
         higherCount: 0n,
         lowerCount: count,
-        collected: total,
-        roundingExtra: 0n,
-        rounded: false,
+        collected,
+        roundingExtra,
+        rounded,
       };
     }
 
@@ -369,7 +382,7 @@
         $('#billSplitInfo').innerHTML =
           '<span class="badge good">' + t('تقسیم بر اساس سفارش') + '</span>' +
           '<span>' + formatInteger(BigInt(result.personal.length)) + ' ' + t('نفر') + '</span>' +
-          '<small>' + t('مجموع سهم‌ها دقیقاً برابر مبلغ نهایی است.') + '</small>';
+          (result.rounded ? '' : '<small>' + t('مجموع سهم‌ها دقیقاً برابر مبلغ نهایی است.') + '</small>');
         return;
       }
       const collectionSummary = t('مبلغ جمع‌شده') + ': ' + t(formatAmount(result.collected, currency)) +
@@ -409,7 +422,7 @@
         currency,
         splitMode: currentSplitMode,
         orders: parsedOrders,
-        roundUp: currentSplitMode === 'equal' && roundUpToggle.checked,
+        roundUp: roundUpToggle.checked,
         roundStep: roundStep.value === '1000' ? 1000n : 500n,
       };
 
@@ -419,7 +432,6 @@
       $('#billBaseField').hidden = currentSplitMode === 'orders';
       $('#billPeopleField').hidden = currentSplitMode === 'orders';
       $('#billOrdersField').hidden = currentSplitMode !== 'orders';
-      $('#billRoundField').hidden = currentSplitMode === 'orders';
       $('#billPerPersonBlock').hidden = currentSplitMode === 'orders';
       $('#billPeopleResults').hidden = currentSplitMode !== 'orders';
       $('#billPercentField').hidden = mode !== 'percent';

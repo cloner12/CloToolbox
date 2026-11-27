@@ -124,7 +124,10 @@
     TOOLS.push(tool);
   }
 
-  function getTool(id) { return TOOLS.find((t) => t.id === id); }
+  function getTool(id) {
+    const tool = TOOLS.find((t) => t.id === id);
+    return tool && !tool.hidden ? tool : null;
+  }
 
   function toolMatches(tool, q) {
     if (!q) return true;
@@ -139,13 +142,18 @@
     let html = '<a class="nav-item' + (state.current ? '' : ' active') + '" href="#/">' + icon('home') + '<span>خانه و جستجو</span></a>';
     [{ id: 'pinned', label: 'سنجاق‌شده‌ها', ids: [...pinned] }, ...NAV_GROUPS].forEach((group) => {
       const items = group.ids.map(getTool).filter(Boolean);
-      if (!items.length) return;
+      const links = window.CloBoxContent?.linksForGroup(group.id) || [];
+      if (!items.length && !links.length) return;
       const open = group.id === 'pinned' || openGroups.has(group.id) || group.ids.includes(state.current);
       html += '<details class="nav-group nav-category" data-group="' + group.id + '"' + (open ? ' open' : '') + '>';
       html += '<summary>' + esc(group.label) + '</summary>';
       items.forEach((t) => {
         html += '<a class="nav-item' + (state.current === t.id ? ' active' : '') + '" href="#/' + t.id + '" data-nav-id="' + t.id + '">' +
           icon(t.icon) + '<span>' + esc(t.navTitle || t.title) + '</span></a>';
+      });
+      links.forEach((link) => {
+        html += '<a class="nav-item" href="' + esc(link.url) + '" data-custom-link="' + esc(link.id) + '">' +
+          icon(link.icon) + '<span>' + esc(link.label) + '</span></a>';
       });
       html += '</details>';
     });
@@ -165,8 +173,9 @@
     $$('.nav-group', nav).forEach((group) => {
       let groupVisible = 0;
       $$('.nav-item', group).forEach((a) => {
-        const tool = getTool(a.dataset.navId);
-        const show = !tool || toolMatches(tool, state.q);
+        const tool = a.dataset.navId ? getTool(a.dataset.navId) : null;
+        const custom = a.dataset.customLink ? a.textContent : '';
+        const show = a.dataset.customLink ? !state.q || norm(custom).includes(norm(state.q)) : !tool || toolMatches(tool, state.q);
         a.hidden = !show;
         if (show) groupVisible++;
       });
@@ -194,20 +203,24 @@
     state.current = null;
     renderNav();
     const view = $('#view');
-    document.title = 'CloBox — جعبه‌ابزار برنامه‌نویس';
+    document.title = window.CloBoxContent?.config.meta.title || 'CloBox — جعبه‌ابزار برنامه‌نویس';
     const favorites = [...pinned].map(getTool).filter(Boolean);
-    const chips = favorites.length ? favorites.map((tool) => ({ id: tool.id, label: tool.navTitle || tool.title, icon: tool.icon })) : [
+    const fallbackChips = [
       { id: 'qr', label: 'کیوآر استودیو', icon: 'qr' },
       { id: 'morse', label: 'کد مورس', icon: 'morse' },
       { id: 'base', label: 'تبدیل مبنا', icon: 'base' },
       { id: 'ip', label: 'آی‌پی من', icon: 'globe' },
-    ];
+    ].map((chip) => {
+      const tool = getTool(chip.id);
+      return tool ? { ...chip, label: tool.navTitle || tool.title, icon: tool.icon } : chip;
+    }).filter((chip) => getTool(chip.id));
+    const chips = favorites.length ? favorites.map((tool) => ({ id: tool.id, label: tool.navTitle || tool.title, icon: tool.icon })) : fallbackChips;
+    const visibleTools = TOOLS.filter((tool) => !tool.hidden);
     const cats = [{ id: 'all', label: 'همه' }, ...NAV_GROUPS];
 
     view.innerHTML =
       '<section class="home-hero">' +
         '<div class="hero-copy">' +
-          '<span class="eyebrow"><i></i> مرورگری · بدون ثبت‌نام</span>' +
           '<h1 class="hero-title">جعبه‌ابزار <span class="grad-text">CloBox</span></h1>' +
           '<p class="hero-sub">ساخت کیوآر خوشگل، خواندن کیوآر از عکس و دوربین، کد مورس، عدد و حرف، تبدیل مبنا، هش، آی‌پی و ده‌ها ابزار کوچک برنامه‌نویسی — همه در یک جعبه.</p>' +
           '<div class="hero-search">' +
@@ -227,10 +240,10 @@
       '</section>' +
       '<section id="toolsSection">' +
         '<div class="section-head">' +
-          '<h2>' + icon('spark') + 'همه ابزارها <span class="count-pill">' + TOOLS.length + ' ابزار</span></h2>' +
+          '<h2>' + icon('spark') + 'همه ابزارها <span class="count-pill">' + visibleTools.length + ' ابزار</span></h2>' +
           '<div class="filter-row">' + cats.map((c) => '<button class="filter-btn' + (state.cat === c.id ? ' active' : '') + '" type="button" data-filter-cat="' + c.id + '">' + esc(c.label) + '</button>').join('') + '</div>' +
         '</div>' +
-        '<div class="tool-grid" id="toolGrid">' + TOOLS.map(toolCard).join('') +
+        '<div class="tool-grid" id="toolGrid">' + visibleTools.map(toolCard).join('') +
           '<div class="home-empty" id="homeEmpty" hidden>' + icon('search') + '<div>چیزی پیدا نشد. عبارت ساده‌تری امتحان کن.</div></div>' +
         '</div>' +
       '</section>' +
@@ -425,19 +438,38 @@
     state.cleanup = null;
   }
 
+  function refreshContent() {
+    window.CloBoxContent?.applyToolConfig(TOOLS, NAV_GROUPS);
+    if (location.hash.replace(/^#\/?/, '').split('?')[0] === 'admin') {
+      cleanupTool();
+      const current = state.current && TOOLS.find((tool) => tool.id === state.current && !tool.hidden);
+      current ? renderToolPage(current) : renderHome();
+      window.CloBoxContent?.applyPatches(current ? 'tool:' + current.id : 'home');
+    } else {
+      route();
+    }
+  }
+
   function route() {
     cleanupTool();
     closeSidebar();
     const raw = location.hash.replace(/^#\/?/, '').split('?')[0];
     const view = $('#view');
-    if (!raw) {
+    let id = raw;
+    if (raw) {
+      try { id = decodeURIComponent(raw); } catch { id = raw; }
+    }
+    if (id === 'admin' && window.CloBoxAdmin?.open) {
+      window.CloBoxAdmin.open();
+      return;
+    }
+    if (!id) {
       renderHome();
     } else {
-      let id;
-      try { id = decodeURIComponent(raw); } catch { id = raw; }
       const tool = getTool(id);
       tool ? renderToolPage(tool) : renderNotFound();
     }
+    window.CloBoxContent?.applyPatches(id ? 'tool:' + id : 'home');
     view.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -467,7 +499,13 @@
     el.textContent = now.toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'fa-IR', { hour: '2-digit', minute: '2-digit' });
   }
 
-  function init() {
+  async function init() {
+    if (window.CloBoxContent) {
+      try {
+        await window.CloBoxContent.ready;
+        window.CloBoxContent.applyToolConfig(TOOLS, NAV_GROUPS);
+      } catch { /* Built-in content remains available. */ }
+    }
     renderNav();
     $('#menuBtn') && $('#menuBtn').addEventListener('click', openSidebar);
     $('#sideClose') && $('#sideClose').addEventListener('click', closeSidebar);
@@ -503,8 +541,14 @@
       if (window.innerWidth > 1024) closeSidebar();
     });
     tickClock();
-    document.addEventListener('clobox-language-change', () => { tickClock(); applyNavFilter(); applyHomeFilter(); });
+    document.addEventListener('clobox-language-change', () => {
+      tickClock();
+      applyNavFilter();
+      applyHomeFilter();
+      window.CloBoxContent?.applyPatches(state.current ? 'tool:' + state.current : 'home');
+    });
     document.addEventListener('clobox-theme-change', drawHeroQR);
+    document.addEventListener('clobox-tool-content-change', refreshContent);
     setInterval(tickClock, 20000);
     route();
   }
@@ -512,6 +556,7 @@
   window.CloBox = {
     tools: TOOLS,
     cats: CATS,
+    navGroups: NAV_GROUPS,
     register,
     getTool,
     icon,
@@ -525,6 +570,10 @@
     copyTargetChip,
     roundRect,
     state,
+    renderNav,
+    renderHome,
+    refreshContent,
+    route,
   };
 
   document.addEventListener('DOMContentLoaded', init);

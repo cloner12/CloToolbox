@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const dictionary = { ...window.CloBoxEnglish,
-    'جعبه‌ابزار برنامه‌نویس': 'Developer toolbox', 'جعبه‌ابزار مرورگری': 'Browser toolbox',
+    'جعبه‌ابزار برنامه‌نویس': 'Developer toolbox',
     'جعبه‌ابزار': 'Toolbox', 'ابزار متن': 'Text tools', 'تبدیل متن و URL': 'URL encoder and decoder',
     'ارسال با بات تلگرام': 'Telegram bot sender', 'تشخیص خودکار': 'Auto-detect',
     'فرکانس': 'Pitch', 'کد مورس': 'Morse code', 'دانلود WAV': 'Download WAV',

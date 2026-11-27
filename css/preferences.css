@@ -1,15 +1,17 @@
 .clobox-preferences {position:relative;z-index:70;display:flex;justify-content:flex-start;align-items:center;gap:8px;padding:12px clamp(14px,3vw,32px) 0;direction:ltr}
 .clobox-preferences .btn {height:32px;border:1px solid var(--line-strong);border-radius:9px;background:var(--panel);color:var(--text)}
 .clobox-preferences #languageToggle {padding-inline:12px;font-weight:700;letter-spacing:.07em}
-.theme-picker {position:fixed;right:15px;bottom:12px;width:250px;flex:none;z-index:75;direction:rtl}
-.theme-picker summary {list-style:none;display:flex;align-items:center;justify-content:flex-start;gap:7px;width:100%;height:36px;cursor:pointer;padding:0 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font-size:11.5px;white-space:nowrap;transition:background .18s,color .18s,border-color .18s}
+.theme-picker {position:fixed;right:15px;bottom:13px;width:auto;flex:none;z-index:75;direction:rtl}
+.theme-picker summary {list-style:none;display:flex;align-items:center;justify-content:flex-start;gap:5px;width:100%;height:30px;cursor:pointer;padding:0 7px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-size:10.5px;white-space:nowrap;transition:background .18s,color .18s,border-color .18s}
 .theme-picker summary::-webkit-details-marker {display:none}
 .theme-picker summary:hover,.theme-picker[open] summary {background:var(--hover-bg);border-color:transparent;color:var(--text)}
-.theme-picker summary svg {width:16px;height:16px;color:var(--accent-ink)}
-.theme-palette {position:absolute;top:auto;bottom:calc(100% + 9px);right:0;left:auto;z-index:80;width:318px;max-height:calc(100dvh - 150px);overflow:auto;padding:14px;border:1px solid var(--line-strong);border-radius:15px;background:var(--panel);color:var(--text);box-shadow:0 18px 50px var(--shadow-color);direction:rtl}
+.theme-picker summary svg {width:14px;height:14px;color:var(--accent-ink)}
+.theme-palette {position:absolute;top:auto;bottom:calc(100% + 9px);right:0;left:auto;z-index:80;width:318px;max-height:calc(100dvh - 86px);overflow:auto;padding:14px;border:1px solid var(--line-strong);border-radius:15px;background:var(--panel);color:var(--text);box-shadow:0 18px 50px var(--shadow-color);direction:rtl}
 html[lang=en] .theme-picker {right:auto;left:15px;direction:ltr}
 html[lang=en] .theme-palette {right:auto;left:0;direction:ltr}
-.side-foot {padding-bottom:54px}
+.side-foot {min-height:30px;padding-top:0;padding-bottom:0;padding-inline-start:64px}
+.side-foot .version {margin-inline-start:0}
+html[lang=en] .side-foot {padding-inline-start:104px}
 .theme-head {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .theme-head strong {font-size:13px;font-weight:700}
 .theme-close {width:28px;height:28px;border-radius:8px}
@@ -111,8 +113,8 @@ html[data-effects=off] .glow,html[data-effects=off] .grid-overlay {opacity:0}
 .nav-item:hover,.nav-item.active {background:var(--active-bg);color:var(--text)}
 .nav-item:hover svg,.nav-item.active svg {color:var(--accent-ink)}
 .nav-item.active {border-color:var(--soft-border)}
-.eyebrow,.chip:hover,.count-pill,.tool-ico,.badge,.dropzone .dz-ico,.ip-hero .ip-ico {color:var(--accent-ink);background:var(--soft-bg);border-color:var(--soft-border)}
-.eyebrow i,.qr-caption i {background:var(--good);box-shadow:0 0 9px var(--good)}
+.chip:hover,.count-pill,.tool-ico,.badge,.dropzone .dz-ico,.ip-hero .ip-ico {color:var(--accent-ink);background:var(--soft-bg);border-color:var(--soft-border)}
+.qr-caption i {background:var(--good);box-shadow:0 0 9px var(--good)}
 .hero-search .search-ico,.section-head h2 svg,.section-title svg,.home-note svg {color:var(--accent-2-ink)}
 .orbit-1 {border-color:var(--soft-border)}
 .orbit-2 {border-color:var(--line)}
@@ -220,12 +222,10 @@ html[lang=en] .btn svg,html[lang=en] .nav-item svg {flex-shrink:0}
   html[lang=en] .main {margin-left:0}
   html[lang=en] .sidebar:not(.open) {transform:translateX(-105%)}
   .clobox-preferences {padding-top:7px}
-  .theme-picker {position:static;width:auto}
-  .theme-palette {top:calc(100% + 9px);bottom:auto;left:0;right:auto;max-height:calc(100dvh - 78px)}
-  html[lang=en] .theme-palette {left:0;right:auto}
   .side-foot {padding-bottom:0}
 }
 @media(max-width:520px) {
-  .theme-palette {left:12px;width:calc(100vw - 24px);max-height:calc(100dvh - 70px)}
+  .theme-palette {position:fixed;top:auto;bottom:52px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 86px)}
+  html[lang=en] .theme-palette {left:12px;right:12px}
   .theme-presets button {font-size:9px}
 }

@@ -1,7 +1,8 @@
 (function () {
   'use strict';
 
-  const { register, esc, icon, copy } = window.CloBox;
+  const { register, esc, icon } = window.CloBox;
+  const ui = (value) => window.CloBoxLocale?.text(value) ?? value;
   const storageKey = 'clobox.telegram.v1';
   const kinds = { channel: 'کانال‌ها', private: 'چت خصوصی', group: 'گروه‌ها' };
   const media = {
@@ -19,7 +20,11 @@
   let data;
   try { data = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage may be unavailable. */ }
   if (!data || !Array.isArray(data.bots) || !Array.isArray(data.chats)) data = { bots: [], chats: [] };
-  for (const bot of data.bots) if (bot.token) tokens.set(bot.id, bot.token);
+  const legacyTokens = data.bots.some((bot) => bot.token);
+  data.bots = data.bots.map(({ token, ...bot }) => bot);
+  if (legacyTokens) {
+    try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch { /* Storage may be unavailable. */ }
+  }
 
   async function telegram(token, method, body) {
     const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
@@ -44,8 +49,8 @@
           <form id="tgBotForm" class="tg-editor" hidden>
             <label class="label" for="tgToken">توکن BotFather</label>
             <input id="tgToken" type="password" dir="ltr" autocomplete="off" spellcheck="false" required>
-            <label class="tg-check"><input type="checkbox" id="tgRemember"> ذخیره توکن بدون رمزنگاری در این مرورگر</label>
-            <div class="row"><button class="btn btn-soft btn-sm" id="tgSaveBot">بررسی و ذخیره بات</button><button type="button" class="btn btn-ghost btn-sm" id="tgRemoveBot">حذف بات انتخاب‌شده</button></div>
+            <p class="help">توکن فقط در حافظهٔ همین صفحه می‌ماند و با رفرش پاک می‌شود.</p>
+            <div class="row"><button class="btn btn-soft btn-sm" id="tgSaveBot">بررسی و استفادهٔ موقت</button><button type="button" class="btn btn-ghost btn-sm" id="tgRemoveBot">حذف بات انتخاب‌شده</button></div>
           </form>
           <div class="tg-dest-header"><strong>مقصدها</strong><button type="button" class="btn btn-ghost btn-sm" id="tgAddChat">+ مقصد</button></div>
           <div class="seg tg-tabs" aria-label="نوع مقصد">${Object.entries(kinds).map(([kind, title]) => `<button type="button" data-kind="${kind}">${title}</button>`).join('')}</div>
@@ -79,12 +84,6 @@
               <button class="btn btn-primary tg-send" id="tgSend" aria-describedby="tgSendHint">${icon('arrow')} ارسال</button>
             </div>
             <div class="help" id="tgSendHint" aria-live="polite"></div>
-            <div id="tgLinkActions" style="margin-top:10px">
-              <button type="button" class="btn btn-soft btn-sm" id="tgCopyLink">${icon('copy')} کپی لینک ارسال متن</button>
-              <div class="help">لینک شامل توکن بات است. باز کردن لینک در مرورگر پیام را ارسال می‌کند.</div>
-              <label id="tgLinkLabel" class="label" for="tgLink" hidden>لینک ساخته‌شده</label>
-              <input id="tgLink" type="text" dir="ltr" readonly spellcheck="false" hidden>
-            </div>
             <div class="tg-emoji" id="tgEmoji" hidden>${emoji.map((item) => `<button type="button" aria-label="افزودن ${item}">${item}</button>`).join('')}</div>
           </form>
         </section>
@@ -132,7 +131,6 @@
       $('Subtitle').textContent = [destination?.id, bot?.name].filter(Boolean).join(' · ');
       $('Send').disabled = sendBusy;
       $('SendHint').textContent = sendHint();
-      clearLink();
       $('Send').lastChild.textContent = sendBusy ? ' در حال ارسال…' : ' ارسال';
     }
 
@@ -168,8 +166,6 @@
       const item = media[type];
       const hasText = type === 'text' || item.caption;
       $('Attachment').hidden = type === 'text';
-      $('LinkActions').hidden = type !== 'text';
-      clearLink();
       $('Source').options[2].hidden = !item.url;
       if (!item.url && $('Source').value === 'url') $('Source').value = 'file';
       const source = $('Source').value;
@@ -193,31 +189,6 @@
       $('EmojiToggle').setAttribute('aria-expanded', 'false');
     }
 
-    function clearLink() {
-      $('Link').value = '';
-      $('Link').hidden = $('LinkLabel').hidden = true;
-    }
-
-    $('CopyLink').onclick = () => {
-      const hint = sendHint();
-      if (hint) return status(hint, true);
-      const message = $('Message').value;
-      if (!message.trim()) return status('متن پیام را وارد کن.', true);
-      const token = tokens.get($('Bot').value);
-      const url = new URL(`https://api.telegram.org/bot${token}/sendMessage`);
-      url.searchParams.set('chat_id', chat().id);
-      url.searchParams.set('text', message);
-      if ($('Format').value) url.searchParams.set('parse_mode', $('Format').value);
-      if ($('Silent').checked) url.searchParams.set('disable_notification', 'true');
-      $('Link').value = url.href.replace(/\+/g, '%20');
-      $('Link').hidden = $('LinkLabel').hidden = false;
-      $('Link').focus();
-      $('Link').select();
-      copy($('Link').value);
-      status('لینک ارسال متن آماده است.');
-    };
-    $('Format').onchange = $('Silent').onchange = clearLink;
-
     $('EditBot').onclick = () => {
       $('BotForm').hidden = !$('BotForm').hidden;
       if (!$('BotForm').hidden) $('Token').focus();
@@ -228,7 +199,6 @@
       if (botBusy) return;
       const token = $('Token').value.trim();
       if (!/^\d+:[\w-]+$/.test(token)) return status('فرمت توکن بات معتبر نیست.', true);
-      const remember = $('Remember').checked;
       const button = $('SaveBot');
       botBusy = button.disabled = true;
       status('در حال بررسی توکن…');
@@ -236,12 +206,11 @@
         const bot = await telegram(token, 'getMe');
         const id = String(bot.id);
         const record = { id, name: bot.username ? '@' + bot.username : bot.first_name };
-        if (remember) record.token = token;
         tokens.set(id, token);
         const index = data.bots.findIndex((entry) => entry.id === id);
         if (index < 0) data.bots.push(record);
         else data.bots[index] = record;
-        if (save()) status('بات آماده ارسال است.');
+        if (save()) status(ui('بات برای همین صفحه آماده است؛ توکن ذخیره نمی‌شود.'));
         $('BotForm').reset();
         $('BotForm').hidden = true;
         refreshBots(id);

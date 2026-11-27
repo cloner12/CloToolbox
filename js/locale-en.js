@@ -398,7 +398,6 @@ window.CloBoxEnglish = {
   "جعبه‌ابزار": "Toolbox",
   "جعبه‌ابزار برنامه‌نویس": "Developer toolbox",
   "جعبه‌ابزار برنامه‌نویس باید سریع، ساده و آفلاین باشد.": "A developer toolbox should be fast, simple and offline.",
-  "جعبه‌ابزار مرورگری": "Browser toolbox",
   "جمله": "sentence",
   "جنگل": "the forest",
   "جهت شیفت": "shift direction",
@@ -795,7 +794,6 @@ window.CloBoxEnglish = {
   "مرتب‌شده با ۲ فاصله": "Sorted with 2 spaces",
   "مرورگر از پخش صدا پشتیبانی نمی‌کند": "The browser does not support audio playback",
   "مرورگر وضعیت و هدرهای این پاسخ را در اختیار ابزار نگذاشت.": "The browser did not provide the status and headers of this response to the tool.",
-  "مرورگری · بدون ثبت‌نام": "Browser · No registration",
   "مطابقت": "match",
   "معادل حروفی": "Literal equivalent",
   "معادل یونیکس": "Unix equivalent",
@@ -1071,5 +1069,16 @@ window.CloBoxEnglish = {
   "۲۰۴۸ پیکسل": "2048 pixels",
   "۵۱۲ پیکسل": "512 pixels",
   "۶۴ بیتی · بدون علامت": "64-bit · Unsigned",
-  "⟦نیم‌فاصله⟧": "⟦half distance⟧"
+  "⟦نیم‌فاصله⟧": "⟦half distance⟧",
+  "ساختار فایل محتوا معتبر نیست.": "The content file structure is not valid.",
+  "توکن فقط در حافظهٔ همین صفحه می‌ماند و با رفرش پاک می‌شود.": "The token stays only in this page's memory and is cleared on refresh.",
+  "بررسی و استفادهٔ موقت": "Check and use temporarily",
+  "بات برای همین صفحه آماده است؛ توکن ذخیره نمی‌شود.": "The bot is ready for this page; the token is not saved.",
+  "تولید رمز امن در این مرورگر در دسترس نیست.": "Secure password generation is unavailable in this browser.",
+  "تولید شناسه امن در این مرورگر در دسترس نیست.": "Secure ID generation is unavailable in this browser.",
+  "تولید تصادفی امن در این مرورگر در دسترس نیست.": "Secure randomness is unavailable in this browser.",
+  "نیازمند Web Crypto": "Requires Web Crypto",
+  "ترکیب‌های ذخیره‌شده بدون رمزنگاری در مرورگر می‌مانند و پس از ۳۰ روز خودکار حذف می‌شوند.": "Saved combinations remain unencrypted in the browser and are automatically deleted after 30 days.",
+  "همهٔ ترکیب‌های ذخیره‌شده پاک شوند؟": "Clear all saved combinations?",
+  "همهٔ ترکیب‌ها پاک شدند": "All combinations were cleared"
 };

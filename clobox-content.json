@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "",
+    "description": ""
+  },
+  "menus": {},
+  "tools": {},
+  "links": [],
+  "patches": [
+    {
+      "id": "p-mwypn4mx9kg2",
+      "root": "preferences",
+      "route": "*",
+      "path": [
+        1,
+        0,
+        0
+      ],
+      "type": "text",
+      "value": ""
+    },
+    {
+      "id": "p-mwyqs47ohkpd",
+      "root": "sidebar",
+      "route": "*",
+      "path": [
+        3,
+        0
+      ],
+      "type": "hide",
+      "value": false
+    },
+    {
+      "id": "p-mwyqsjoa9wx1",
+      "root": "sidebar",
+      "route": "*",
+      "path": [
+        3,
+        0
+      ],
+      "type": "style",
+      "value": {
+        "translate": "-39px"
+      }
+    },
+    {
+      "id": "p-mwyqt4o1g6eo",
+      "root": "sidebar",
+      "route": "*",
+      "path": [
+        2
+      ],
+      "type": "style",
+      "value": {
+        "translate": "-2px"
+      }
+    },
+    {
+      "id": "p-mwyz83wlau5h",
+      "root": "sidebar",
+      "route": "*",
+      "path": [
+        3,
+        0
+      ],
+      "type": "text",
+      "value": "v1.1.1"
+    }
+  ]
+}
