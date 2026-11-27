@@ -11,7 +11,7 @@
   };
   const NAV_GROUPS = [
     { id: 'texts', label: 'متن و زبان', ids: ['text', 'translate', 'lorem', 'letters'] },
-    { id: 'files', label: 'فایل و رسانه', ids: ['file-text', 'subtitle', 'archive-image', 'archive-parts', 'qr', 'morse'] },
+    { id: 'files', label: 'فایل و رسانه', ids: ['file-text', 'subtitle', 'archive-parts', 'qr', 'morse'] },
     { id: 'links', label: 'لینک و تلگرام', ids: ['telegram', 'url', 'url-params', 'encoding'] },
     { id: 'network', label: 'شبکه و امنیت', ids: ['site-check', 'ip', 'subnet', 'hash', 'password', 'jwt'] },
     { id: 'developer', label: 'برنامه‌نویسی', ids: ['json', 'regex', 'uuid', 'timestamp', 'color'] },
@@ -474,6 +474,17 @@
     window.scrollTo(0, 0);
   }
 
+  function syncSidebarAccessibility() {
+    const sidebar = $('#sidebar');
+    const menu = $('#menuBtn');
+    if (!sidebar) return;
+    const hidden = window.innerWidth <= 1024 && !sidebar.classList.contains('open');
+    sidebar.inert = hidden;
+    if (hidden) sidebar.setAttribute('aria-hidden', 'true');
+    else sidebar.removeAttribute('aria-hidden');
+    if (menu) menu.setAttribute('aria-expanded', String(!hidden && sidebar.classList.contains('open')));
+  }
+
   function openSidebar() {
     const sidebar = $('#sidebar');
     const scrim = $('#scrim');
@@ -481,15 +492,21 @@
     sidebar.classList.add('open');
     if (scrim) scrim.hidden = false;
     document.body.style.overflow = 'hidden';
+    syncSidebarAccessibility();
+    $('#sideClose')?.focus();
   }
 
   function closeSidebar() {
     const sidebar = $('#sidebar');
     const scrim = $('#scrim');
     if (!sidebar) return;
+    const restoreFocus = window.innerWidth <= 1024 && sidebar.classList.contains('open');
     sidebar.classList.remove('open');
     if (scrim) scrim.hidden = true;
+    document.getElementById('themePicker')?.removeAttribute('open');
     document.body.style.overflow = '';
+    syncSidebarAccessibility();
+    if (restoreFocus) $('#menuBtn')?.focus();
   }
 
   function tickClock() {
@@ -510,6 +527,7 @@
     $('#menuBtn') && $('#menuBtn').addEventListener('click', openSidebar);
     $('#sideClose') && $('#sideClose').addEventListener('click', closeSidebar);
     $('#scrim') && $('#scrim').addEventListener('click', closeSidebar);
+    syncSidebarAccessibility();
 
     const sideSearch = $('#sideSearch');
     sideSearch && sideSearch.addEventListener('input', (e) => setQuery(e.target.value));
@@ -539,6 +557,7 @@
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', () => {
       if (window.innerWidth > 1024) closeSidebar();
+      else syncSidebarAccessibility();
     });
     tickClock();
     document.addEventListener('clobox-language-change', () => {

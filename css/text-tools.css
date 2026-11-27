@@ -11,3 +11,7 @@
 .clobox-file {display:grid;gap:12px}
 .clobox-file .field {margin:0}
 .clobox-file [hidden] {display:none!important}
+.clobox-recovery {padding:12px;border:1px solid var(--soft-border);border-radius:12px;background:var(--soft-bg)}
+.clobox-recovery>strong {display:block;margin-bottom:5px;color:var(--heading)}
+.clobox-recovery .row {flex-wrap:wrap}
+.clobox-recovery input {flex:1 1 190px;min-width:0;font-family:var(--mono);font-size:11px;text-align:left}

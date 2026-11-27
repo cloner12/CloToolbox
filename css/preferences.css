@@ -221,11 +221,13 @@ html[lang=en] .btn svg,html[lang=en] .nav-item svg {flex-shrink:0}
 @media(max-width:1024px) {
   html[lang=en] .main {margin-left:0}
   html[lang=en] .sidebar:not(.open) {transform:translateX(-105%)}
-  .clobox-preferences {padding-top:7px}
-  .side-foot {padding-bottom:0}
+  .clobox-preferences {display:none}
+  .mobile-language-toggle {display:inline-flex}
+  .side-foot {padding-bottom:0;flex-wrap:wrap}
+  .side-foot .theme-picker {position:relative;inset:auto;z-index:75;display:block}
+  .side-foot .theme-palette {position:absolute;top:auto;bottom:calc(100% + 9px);left:auto;right:0;width:min(318px,calc(100vw - 30px));max-height:calc(100dvh - 150px)}
+  html[lang=en] .side-foot .theme-palette {left:0;right:auto}
 }
 @media(max-width:520px) {
-  .theme-palette {position:fixed;top:auto;bottom:52px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 86px)}
-  html[lang=en] .theme-palette {left:12px;right:12px}
   .theme-presets button {font-size:9px}
 }

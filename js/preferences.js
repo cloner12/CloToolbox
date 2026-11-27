@@ -14,18 +14,12 @@
     'تغییرها خودکار ذخیره می‌شوند.': 'Changes are saved automatically.',
     'بازگشت به پیش‌فرض': 'Restore defaults', 'بستن': 'Close',
     'ویرایش سفارشی': 'Custom edits', 'ترکیب عملیات': 'Text workflows', 'اجرای زنجیره': 'Run workflow',
-    'ویرایش پارامترهای لینک': 'URL parameter editor', 'آرشیو داخل عکس': 'Archive in an image',
+    'ویرایش پارامترهای لینک': 'URL parameter editor',
     'مترجم فارسی و انگلیسی': 'Persian–English translator', 'تعمیر زیرنویس فارسی': 'Persian subtitle repair',
     'اصلاح حروف و ارقام فایل': 'File letter and digit cleanup', 'شبکه و امنیت': 'Network and security',
     'متن و زبان': 'Text and language', 'فایل و رسانه': 'Files and media', 'لینک و تلگرام': 'Links and Telegram',
     'عدد و محاسبه': 'Numbers and calculations', 'برنامه‌نویسی': 'Development',
-    'برای ساخت یا استخراج، اول عکس را انتخاب کن.': 'Choose an image to embed or extract an archive.',
-    'در حال بررسی عکس…': 'Checking the image…', 'آرشیو داخل عکس پیدا شد.': 'An embedded archive was found.',
-    'این عکس آرشیو CloBox ندارد. برای ساخت، ZIP یا RAR را انتخاب کن.': 'No CloBox archive found. Choose a ZIP or RAR to embed.',
-    'تبدیل و دانلود فایل': 'Convert and download file', 'ساخت عکس': 'Embed archive',
-    'استخراج آرشیو': 'Extract archive', 'ساخت و دانلود عکس': 'Create and download image',
-    'عکس ساخته‌شده با CloBox': 'Image created with CloBox', 'عکس و آرشیو را انتخاب کن.': 'Choose an image and an archive.',
-    'این عکس از قبل آرشیو دارد. برای ساخت، عکس اصلی را انتخاب کن.': 'This image already contains a CloBox archive. Choose the original image to embed a file.',
+    'تبدیل و دانلود فایل': 'Convert and download file',
     'تم اقیانوس': 'Ocean palette', 'تم بنفش': 'Violet palette', 'تم جنگل': 'Forest palette',
     'تم غروب': 'Sunset palette', 'تم شب': 'Night palette', 'تم طلایی': 'Gold palette',
     'مثلاً 255 یا 0xFF': 'For example, 255 or 0xFF',
@@ -40,7 +34,7 @@
     'عکس‌های PNG یا JPEG': 'PNG or JPEG images', 'همهٔ عکس‌های خروجی': 'All generated images',
     'فایل تقریباً مساوی بین همهٔ عکس‌های انتخاب‌شده تقسیم می‌شود. خروجی یک ZIP شامل عکس‌هاست.': 'The file is split evenly across the selected images. Download the images together as a ZIP.',
     'ZIP خروجی را باز کن و همهٔ عکس‌های داخلش را انتخاب کن. ترتیب انتخاب مهم نیست.': 'Open the downloaded ZIP and select all its images. You can select them in any order.',
-    'عکس‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. تکه‌ها رمزگذاری نمی‌شوند.': 'Keep the generated images as-is. The file parts are not encrypted.',
+    'عکس‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. اگر رمزگذاری را فعال کنی، برای بازیابی به رمز یا کلید بازیابی نیاز داری.': 'Keep the generated images as-is. If you enable encryption, restoration requires the password or recovery key.',
     'ساخت و دانلود ZIP عکس‌ها': 'Create and download image ZIP', 'بازسازی و دانلود فایل اصلی': 'Restore and download original file',
     'یک فایل و دست‌کم دو عکس انتخاب کن.': 'Choose a file and at least two images.',
     'اندازهٔ فایل برای این تعداد عکس مناسب نیست.': 'The file size is incompatible with this number of images.',
@@ -62,7 +56,6 @@
     'دانلود همه در یک ZIP': 'Download all as one ZIP', 'دانلود عکس': 'Download image',
     'یک فایل اصلی و دست‌کم یک عکس انتخاب کن.': 'Choose one original file and at least one image.',
     'در حال ساخت عکس‌ها…': 'Creating images…', 'عکس آماده شد.': 'The image is ready.', 'عکس‌ها آماده شدند.': 'The images are ready.',
-    'نوع فایل‌های نگهدارنده': 'Carrier file type', 'موسیقی‌های رایج': 'Common audio files',
     'تقسیم فایل': 'Split file', 'افزودن فایل‌ها': 'Add files', 'فایل انتخاب‌شده': 'files selected',
     'فایل‌های اضافه‌شده': 'Selected files', 'برداشتن فایل از فهرست': 'Remove file from selection',
     'فایل‌ها را یکجا یا در چند نوبت اضافه کن.': 'Add files all at once or in several batches.',
@@ -80,10 +73,43 @@
     'تعداد فایل‌های جاافتاده': 'Missing files', 'یکی از فایل‌ها تکهٔ CloBox ندارد.': 'One of the files does not contain a CloBox file part.',
     'حجم فایل‌ها و خروجی‌ها برای یک ZIP معمولی بیش از حد است.': 'The combined files exceed the size limit for a standard ZIP.',
     'همهٔ موسیقی‌های خروجی': 'All generated audio files',
+    'همهٔ عکس‌ها یا موسیقی‌های خروجی': 'All generated images or audio files',
+    'همهٔ عکس‌ها، موسیقی‌ها یا آرشیوهای خروجی': 'All generated images, audio files or output archives',
+    'عکس‌ها یا موسیقی‌های نگهدارنده': 'Carrier images or audio files',
+    'عکس‌ها یا موسیقی‌ها را با هم انتخاب کن. برای هر فایل ورودی یک خروجی با همان فرمت ساخته می‌شود. فرمت‌های رایج شامل PNG، JPEG، WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR و WMA هستند.': 'Select images and audio files together. Each input file produces one output in the same format. Common formats include PNG, JPEG, WAV, MP3, M4A, OGG, OPUS, FLAC, WebM, AAC, AIFF, AMR and WMA.',
+    'فایل‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. بعضی پخش‌کننده‌های موسیقی ممکن است به دادهٔ اضافه حساس باشند؛ نسخهٔ اصلی موسیقی را نگه دار. اگر رمزگذاری را فعال کنی، برای بازیابی به رمز یا کلید بازیابی نیاز داری.': 'Keep the generated files as-is. Some audio players may be sensitive to appended data; keep the original audio files. If you enable encryption, restoration requires the password or recovery key.',
+    'عکس‌ها یا موسیقی‌های خروجی را مستقیم یا در یک فایل ZIP یا RAR انتخاب کن تا یک فایل اصلی برگردد. ترتیب فایل‌ها مهم نیست. اگر خود آرشیو رمز دارد، نسخهٔ بدون رمز آن را انتخاب کن.': 'Select generated images or audio files directly, or choose one ZIP or RAR archive, to restore the original file. File order does not matter. If the archive itself is password-protected, choose an unencrypted copy of the archive.',
+    'فایل باید عکس PNG یا JPEG، یا موسیقی WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR یا WMA باشد.': 'The file must be a PNG or JPEG image, or WAV, MP3, M4A, OGG, OPUS, FLAC, WebM, AAC, AIFF, AMR or WMA audio.',
     'یک موسیقی خروجی به‌ازای هر موسیقی ورودی ساخته می‌شود. اگر فقط یک موسیقی بدهی، کل فایل داخل همان موسیقی قرار می‌گیرد. فرمت‌های رایج شامل WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR و WMA هستند.': 'Each input audio file produces one output audio file. If you select one audio file, it carries the entire original file. Common formats include WAV, MP3, M4A, OGG, OPUS, FLAC, WebM, AAC, AIFF, AMR and WMA.',
-    'موسیقی‌های خروجی را انتخاب کن تا یک فایل اصلی برگردد. اگر موسیقی‌ها را یکجا در ZIP گرفتی، اول آن را باز کن. ترتیب موسیقی‌ها مهم نیست.': 'Select the generated audio files to restore one original file. If you downloaded the ZIP, extract it first. Audio order does not matter.',
-    'موسیقی‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. تکه‌ها رمزگذاری نمی‌شوند و بعضی پخش‌کننده‌ها ممکن است به دادهٔ اضافه حساس باشند؛ نسخهٔ اصلی موسیقی را نگه دار.': 'Keep the generated audio files as-is. The parts are not encrypted, and some players may be sensitive to appended data; keep the original audio files.',
+    'در حال باز کردن آرشیو…': 'Opening the archive…',
+    'حجم فایل آرشیو باید حداکثر ۲۵۶ مگابایت باشد.': 'The archive file must be no larger than 256 MiB.',
+    'باز کردن آرشیو در این نسخهٔ مرورگر در دسترس نیست.': 'Archive extraction is unavailable in this browser version.',
+    'زمان باز کردن آرشیو به پایان رسید. آرشیو کوچک‌تری یا با فرمت رایج‌تری را امتحان کن.': 'The archive took too long to open. Try a smaller archive or a more common format.',
+    'این آرشیو خودش رمز دارد. نسخهٔ بدون رمز آرشیو را انتخاب کن؛ رمز فایل‌های CloBox را در فیلد بازیابی وارد کن.': 'The archive itself is password-protected. Choose an unencrypted copy of the archive; enter the CloBox file password in the restoration field.',
+    'این آرشیو خودش رمز دارد یا قابل خواندن نیست. نسخهٔ بدون رمز و سالم آرشیو را انتخاب کن.': 'The archive is password-protected or unreadable. Choose an unencrypted, intact copy of the archive.',
+    'در این آرشیو هیچ عکس یا موسیقی خروجی پیدا نشد.': 'No generated image or audio files were found in this archive.',
+    'تعداد فایل‌های داخل آرشیو بیش از حد است.': 'The archive contains too many files.',
+    'حجم بازشدهٔ آرشیوها باید حداکثر ۵۱۲ مگابایت باشد.': 'The combined extracted size of the archives must not exceed 512 MiB.',
+    'فایل ZIP یا RAR معتبر نیست یا آسیب دیده است.': 'The ZIP or RAR file is invalid or damaged.',
+    'فایل ZIP یا RAR خوانده نشد؛ آرشیو ممکن است آسیب دیده یا فرمتش پشتیبانی نشده باشد.': 'The ZIP or RAR file could not be read. It may be damaged or use an unsupported format.',
+    'موسیقی‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. بعضی پخش‌کننده‌ها ممکن است به دادهٔ اضافه حساس باشند؛ نسخهٔ اصلی موسیقی را نگه دار. اگر رمزگذاری را فعال کنی، برای بازیابی به رمز یا کلید بازیابی نیاز داری.': 'Keep the generated audio files as-is. Some players may be sensitive to appended data; keep the original audio files. If you enable encryption, restoration requires the password or recovery key.',
     'فایل موسیقی باید WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR یا WMA باشد.': 'The audio file must be WAV, MP3, M4A, OGG, OPUS, FLAC, WebM, AAC, AIFF, AMR or WMA.',
+    'رمزگذاری فایل': 'Encrypt file', 'رمز': 'Password', 'تکرار رمز': 'Confirm password',
+    'رمز باید حداقل ۸ نویسه باشد. یک کلید بازیابی هم دریافت می‌کنی؛ اگر رمز را فراموش کردی، با همان کلید می‌توانی فایل را برگردانی.': 'Use at least 8 characters. You will also receive a recovery key that can restore the file if you forget the password.',
+    'کلید بازیابی': 'Recovery key', 'کپی کلید': 'Copy key', 'دریافت کلید': 'Download key',
+    'این کلید را جدا از فایل‌های خروجی و در جای امنی نگه دار. فقط رمز اصلی یا این کلید می‌تواند فایل را باز کند؛ اگر هر دو را از دست بدهی، بازیابی ممکن نیست.': 'Keep this key separate from the output files in a safe place. Only the password or this key can unlock the file; if you lose both, restoration is impossible.',
+    'رمز یا کلید بازیابی': 'Password or recovery key',
+    'اگر فایل‌های خروجی رمزگذاری شده باشند، رمز یا کلید بازیابی را وارد کن. برای خروجی‌های بدون رمز این فیلد را خالی بگذار.': 'If the output files are encrypted, enter the password or recovery key. Leave this field empty for unencrypted outputs.',
+    'رمز باید حداقل ۸ نویسه باشد.': 'The password must contain at least 8 characters.',
+    'رمز و تکرار آن یکسان نیستند.': 'The passwords do not match.',
+    'در حال آماده‌سازی رمزنگاری…': 'Preparing encryption…', 'در حال رمزگشایی…': 'Decrypting…',
+    'رمز یا کلید بازیابی را وارد کن.': 'Enter the password or recovery key.',
+    'رمز یا کلید بازیابی نادرست است.': 'The password or recovery key is incorrect.',
+    'دادهٔ رمزگذاری‌شده آسیب دیده است.': 'The encrypted data is damaged.',
+    'رمزنگاری در این مرورگر در دسترس نیست. از یک مرورگر جدید روی HTTPS یا localhost استفاده کن.': 'Encryption is unavailable in this browser. Use a current browser on HTTPS or localhost.',
+    'برای رمزگذاری، اندازهٔ فایل باید حداکثر ۵۱۲ مگابایت باشد.': 'Encrypted files must be no larger than 512 MiB.',
+    'کلید بازیابی CloBox': 'CloBox recovery key',
+    'این کلید را جدا از فایل‌های خروجی و در جای امنی نگه دار.': 'Keep this key separate from the output files in a safe place.',
   };
   const arabic = /[\u0621-\u064a\u067e\u0686\u0698\u06a9\u06af\u06cc]/;
   const lookup = new Map(Object.entries(dictionary));
@@ -172,12 +198,11 @@
   function setLanguage() {
     doc.lang = language;
     doc.dir = language === 'en' ? 'ltr' : 'rtl';
-    const button = document.getElementById('languageToggle');
-    if (button) {
+    document.querySelectorAll('#languageToggle, #mobileLanguageToggle').forEach((button) => {
       button.textContent = language === 'en' ? 'FA' : 'EN';
       button.lang = language === 'en' ? 'fa' : 'en';
       button.setAttribute('aria-label', language === 'en' ? 'Switch to Persian' : 'Switch to English');
-    }
+    });
     localize(document);
   }
 
@@ -390,14 +415,17 @@
   setLanguage();
 
   document.addEventListener('DOMContentLoaded', () => {
-    const button = document.getElementById('languageToggle');
-    button.onclick = () => {
+    const toggleLanguage = () => {
       language = language === 'fa' ? 'en' : 'fa';
       try { localStorage.setItem('clobox.language', language); } catch { /* optional */ }
       setLanguage();
       document.dispatchEvent(new Event('clobox-language-change'));
     };
+    document.getElementById('languageToggle').onclick = toggleLanguage;
+    document.getElementById('mobileLanguageToggle').onclick = toggleLanguage;
     const picker = document.getElementById('themePicker');
+    const sideFoot = document.querySelector('.side-foot');
+    if (sideFoot && !sideFoot.contains(picker)) sideFoot.insertBefore(picker, sideFoot.querySelector('.version'));
     const summary = picker.querySelector('summary');
     const close = document.getElementById('themeClose');
     picker.querySelectorAll('[data-theme-choice]').forEach((swatch) => {

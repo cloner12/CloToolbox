@@ -319,7 +319,6 @@
     $('Download').onclick = () => { if (result) download(result.name, result.text); };
   }
 
-  const trailer = utf8.encode('CLOBOX-ARCHIVE-1');
   const sameBytes = (bytes, prefix, at = 0) => prefix.every((byte, index) => bytes[at + index] === byte);
   function imageType(bytes) {
     if (sameBytes(bytes, [137, 80, 78, 71, 13, 10, 26, 10])) return ['png', 'image/png'];
@@ -349,107 +348,154 @@
     if (mp3) return ['mp3', 'audio/mpeg'];
     throw Error('فایل موسیقی باید WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR یا WMA باشد.');
   }
-  async function carrierType(file, carrier) {
-    const bytes = await readFile(file.slice(0, 12));
-    return carrier === 'audio' ? audioType(bytes, file) : imageType(bytes);
-  }
-  function archiveType(bytes) {
-    if ([[80, 75, 3, 4], [80, 75, 5, 6]].some((sig) => sameBytes(bytes, sig))) return 'zip';
-    if (sameBytes(bytes, [82, 97, 114, 33, 26, 7]) && (bytes[6] === 0 || (bytes[6] === 1 && bytes[7] === 0))) return 'rar';
-    throw Error('فایل پیوست باید ZIP یا RAR باشد.');
-  }
-
-  async function embeddedArchive(image) {
-    const footerSize = trailer.length + 4;
-    if (image.size < footerSize + 8) return null;
-    const footer = await readFile(image.slice(-footerSize));
-    if (!sameBytes(footer, trailer, 4)) return null;
-    const length = new DataView(footer.buffer).getUint32(0);
-    const end = image.size - footerSize;
-    const start = end - length;
-    if (start < 8 || length > maxFile) throw Error('آرشیو پیوست آسیب دیده است.');
-    const file = image.slice(start, end);
-    return { file, extension: archiveType(await readFile(file.slice(0, 8))) };
-  }
-
-  function renderArchive(root) {
-    root.innerHTML = `<div class="surface clobox-file">
-      <div class="seg wide"><button type="button" id="caMakeTab" class="active" aria-pressed="true" aria-controls="caMakeForm">ساخت عکس</button>
-      <button type="button" id="caExtractTab" aria-pressed="false" aria-controls="caExtractForm">استخراج آرشیو</button></div>
-      <form class="clobox-file" id="caMakeForm">
-        <div class="field"><label class="label" for="caImage">عکس PNG یا JPEG</label><input id="caImage" type="file" accept=".png,.jpg,.jpeg" required></div>
-        <div class="field"><label class="label" for="caArchive">فایل ZIP یا RAR</label><input id="caArchive" type="file" accept=".zip,.rar" required></div>
-        <div class="row"><button class="btn btn-primary" id="caMake">ساخت و دانلود عکس</button><span class="help" id="caMakeStatus" role="status"></span></div>
-      </form>
-      <form class="clobox-file" id="caExtractForm" hidden>
-        <div class="field"><label class="label" for="caPacked">عکس ساخته‌شده با CloBox</label><input id="caPacked" type="file" accept=".png,.jpg,.jpeg" required></div>
-        <div class="row"><button class="btn btn-primary" id="caExtract" disabled>استخراج و دانلود</button><span class="badge" id="caType" hidden></span><span class="help" id="caExtractStatus" role="status"></span></div>
-      </form>
-      <p class="help">آرشیو به انتهای فایل اضافه می‌شود و رمزگذاری نمی‌شود. تغییر اندازه یا ارسال به سرویس‌هایی که عکس را دوباره فشرده می‌کنند ممکن است آرشیو را از بین ببرد.</p>
-      <div><a class="btn btn-ghost btn-sm" href="#/archive-parts">تقسیم فایل بین چند فایل</a></div></div>`;
-    const $ = (id) => root.querySelector('#ca' + id);
-    function setTab(extract) {
-      $('MakeForm').hidden = extract;
-      $('ExtractForm').hidden = !extract;
-      $('MakeTab').classList.toggle('active', !extract);
-      $('ExtractTab').classList.toggle('active', extract);
-      $('MakeTab').setAttribute('aria-pressed', String(!extract));
-      $('ExtractTab').setAttribute('aria-pressed', String(extract));
-    }
-    $('MakeTab').onclick = () => setTab(false);
-    $('ExtractTab').onclick = () => setTab(true);
-
-    $('MakeForm').onsubmit = async (event) => {
-      event.preventDefault();
-      if ($('Make').disabled) return;
-      const image = $('Image').files[0];
-      const payload = $('Archive').files[0];
-      $('Make').disabled = true;
-      $('MakeStatus').textContent = '';
-      try {
-        if (!image || !payload) throw Error('عکس و آرشیو را انتخاب کن.');
-        if (image.size > maxFile || payload.size > maxFile) throw Error('حجم فایل برای پردازش در مرورگر زیاد است.');
-        const [ext, mime] = imageType(await readFile(image.slice(0, 8)));
-        archiveType(await readFile(payload.slice(0, 8)));
-        if (await embeddedArchive(image)) throw Error('این عکس از قبل آرشیو دارد. برای ساخت، عکس اصلی را انتخاب کن.');
-        if ($('Image').files[0] !== image || $('Archive').files[0] !== payload) return;
-        const length = new Uint8Array(4);
-        new DataView(length.buffer).setUint32(0, payload.size);
-        download(image.name.replace(/\.[^.]+$/, '') + '-archive.' + ext, new Blob([image, payload, length, trailer], { type: mime }));
-        $('MakeStatus').textContent = 'عکس و آرشیو آماده شد.';
-      } catch (error) { $('MakeStatus').textContent = error.message; }
-      finally { $('Make').disabled = false; }
-    };
-
-    let archive = null;
-    $('Packed').onchange = async () => {
-      archive = null;
-      $('Type').hidden = true;
-      $('Extract').disabled = true;
-      const image = $('Packed').files[0];
-      $('ExtractStatus').textContent = image ? 'در حال بررسی عکس…' : '';
-      if (!image) return;
-      try {
-        imageType(await readFile(image.slice(0, 8)));
-        const found = await embeddedArchive(image);
-        if ($('Packed').files[0] !== image) return;
-        if (!found) throw Error('آرشیو ساخته‌شده با CloBox در این عکس پیدا نشد.');
-        archive = found;
-        $('Type').textContent = archive.extension.toUpperCase();
-        $('Type').hidden = false;
-        $('ExtractStatus').textContent = 'آرشیو داخل عکس پیدا شد.';
-        $('Extract').disabled = false;
-      } catch (error) { if ($('Packed').files[0] === image) $('ExtractStatus').textContent = error.message; }
-    };
-    $('ExtractForm').onsubmit = (event) => {
-      event.preventDefault();
-      if (!archive) return;
-      download('clobox-extracted.' + archive.extension, archive.file);
-      $('ExtractStatus').textContent = 'آرشیو استخراج شد.';
-    };
-  }
-
   const partMagic = utf8.encode('CLOBOX-PART-1');
+  const partAccept = '.png,.jpg,.jpeg,.wav,.mp3,.m4a,.ogg,.oga,.opus,.flac,.webm,.aac,.aiff,.amr,.wma';
+  const restoreAccept = `${partAccept},.zip,.rar`;
+  const partNamePattern = /\.(?:png|jpe?g|wav|mp3|m4a|ogg|oga|opus|flac|webm|aac|aiff|amr|wma)$/i;
+  const maxArchiveFile = 256 * 1024 * 1024;
+  const maxArchiveExtracted = 512 * 1024 * 1024;
+  const encryptionChunkSize = 1024 * 1024;
+  const maxEncryptedFile = 512 * 1024 * 1024;
+  const encryptionIterations = 310000;
+  const passwordWrapLabel = utf8.encode('CLOBOX-PASSWORD-KEY-1');
+  const recoveryWrapLabel = utf8.encode('CLOBOX-RECOVERY-KEY-1');
+  const encryptionLabel = utf8.encode('CLOBOX-ENCRYPTED-PART-1');
+
+  function cryptoApi() {
+    if (!window.crypto?.subtle) throw Error(ui('رمزنگاری در این مرورگر در دسترس نیست. از یک مرورگر جدید روی HTTPS یا localhost استفاده کن.'));
+    return window.crypto.subtle;
+  }
+
+  function randomBytes(length) {
+    return window.crypto.getRandomValues(new Uint8Array(length));
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64ToBytes(value) {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value) || value.length % 4 === 1) throw new Error('invalid base64');
+    const base64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+    return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  }
+
+  function validEncryption(value) {
+    if (!value || value.v !== 1 || value.kdf !== 'PBKDF2-SHA256' || value.iterations !== encryptionIterations) return false;
+    try {
+      return [value.salt, value.pwNonce, value.pwKey, value.recNonce, value.recKey].every((item, index) => {
+        const bytes = base64ToBytes(item);
+        return bytes.length === [16, 12, 48, 12, 48][index];
+      });
+    } catch { return false; }
+  }
+
+  async function derivePasswordKey(password, salt) {
+    const subtle = cryptoApi();
+    const material = await subtle.importKey('raw', utf8.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return subtle.deriveKey({ name: 'PBKDF2', salt, iterations: encryptionIterations, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+
+  async function encryptionHash(descriptor) {
+    const digest = await cryptoApi().digest('SHA-256', utf8.encode(JSON.stringify(descriptor)));
+    return bytesToBase64(new Uint8Array(digest));
+  }
+
+  async function createEncryption(password) {
+    const subtle = cryptoApi();
+    const dataKeyBytes = randomBytes(32);
+    const dataKey = await subtle.importKey('raw', dataKeyBytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const recoveryBytes = randomBytes(32);
+    const recoveryKey = await subtle.importKey('raw', recoveryBytes, 'AES-GCM', false, ['encrypt']);
+    const salt = randomBytes(16);
+    const passwordNonce = randomBytes(12);
+    const recoveryNonce = randomBytes(12);
+    const passwordKey = await derivePasswordKey(password, salt);
+    const [wrappedPassword, wrappedRecovery] = await Promise.all([
+      subtle.encrypt({ name: 'AES-GCM', iv: passwordNonce, additionalData: passwordWrapLabel }, passwordKey, dataKeyBytes),
+      subtle.encrypt({ name: 'AES-GCM', iv: recoveryNonce, additionalData: recoveryWrapLabel }, recoveryKey, dataKeyBytes),
+    ]);
+    const descriptor = {
+      v: 1, kdf: 'PBKDF2-SHA256', iterations: encryptionIterations,
+      salt: bytesToBase64(salt), pwNonce: bytesToBase64(passwordNonce), pwKey: bytesToBase64(new Uint8Array(wrappedPassword)),
+      recNonce: bytesToBase64(recoveryNonce), recKey: bytesToBase64(new Uint8Array(wrappedRecovery)),
+    };
+    return { dataKey, recoveryKey: bytesToBase64(recoveryBytes), descriptor, encHash: await encryptionHash(descriptor) };
+  }
+
+  async function unwrapEncryptionKey(descriptor, secret) {
+    const subtle = cryptoApi();
+    const value = String(secret || '');
+    if (!value) throw Error(ui('رمز یا کلید بازیابی را وارد کن.'));
+    const recoveryValue = value.trim();
+    if (/^[A-Za-z0-9_-]{43}$/.test(recoveryValue)) {
+      try {
+        const bytes = base64ToBytes(recoveryValue);
+        if (bytes.length !== 32) throw new Error('invalid recovery key');
+        const key = await subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+        const unwrapped = await subtle.decrypt({ name: 'AES-GCM', iv: base64ToBytes(descriptor.recNonce), additionalData: recoveryWrapLabel }, key, base64ToBytes(descriptor.recKey));
+        return subtle.importKey('raw', unwrapped, 'AES-GCM', false, ['decrypt']);
+      } catch { /* Try the same value as a password. */ }
+    }
+    try {
+      const key = await derivePasswordKey(value, base64ToBytes(descriptor.salt));
+      const unwrapped = await subtle.decrypt({ name: 'AES-GCM', iv: base64ToBytes(descriptor.pwNonce), additionalData: passwordWrapLabel }, key, base64ToBytes(descriptor.pwKey));
+      return subtle.importKey('raw', unwrapped, 'AES-GCM', false, ['decrypt']);
+    } catch { throw Error(ui('رمز یا کلید بازیابی نادرست است.')); }
+  }
+
+  function encryptionAad(part, sequence) {
+    const metadata = utf8.encode(JSON.stringify([part.id, part.total, part.index, part.size, part.name, part.chunks, part.payloadSize, part.encHash]));
+    const counter = new Uint8Array(4);
+    new DataView(counter.buffer).setUint32(0, sequence);
+    const aad = new Uint8Array(encryptionLabel.length + metadata.length + counter.length);
+    aad.set(encryptionLabel);
+    aad.set(metadata, encryptionLabel.length);
+    aad.set(counter, encryptionLabel.length + metadata.length);
+    return aad;
+  }
+
+  async function encryptPart(blob, key, manifest, index, encHash) {
+    const subtle = cryptoApi();
+    const chunks = Math.ceil(blob.size / encryptionChunkSize);
+    const payloadSize = blob.size + chunks * 28;
+    const part = { ...manifest, index, chunks, payloadSize, encHash };
+    const records = [];
+    for (let sequence = 0; sequence < chunks; sequence++) {
+      const start = sequence * encryptionChunkSize;
+      const plain = new Uint8Array(await blob.slice(start, start + encryptionChunkSize).arrayBuffer());
+      const nonce = randomBytes(12);
+      const cipher = await subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: encryptionAad(part, sequence) }, key, plain);
+      records.push(new Blob([nonce, cipher]));
+    }
+    return { records, chunks, payloadSize };
+  }
+
+  async function decryptPart(blob, part, key) {
+    const subtle = cryptoApi();
+    const plainSize = partRange(part.size, part.total, part.index)[1] - partRange(part.size, part.total, part.index)[0];
+    const expectedSize = plainSize + part.chunks * 28;
+    if (blob.size !== expectedSize || part.payloadSize !== expectedSize) throw Error(ui('دادهٔ رمزگذاری‌شده آسیب دیده است.'));
+    const output = [];
+    let offset = 0;
+    for (let sequence = 0; sequence < part.chunks; sequence++) {
+      const length = Math.min(encryptionChunkSize, plainSize - sequence * encryptionChunkSize);
+      const recordSize = 12 + length + 16;
+      const nonce = await readFile(blob.slice(offset, offset + 12));
+      const cipher = await readFile(blob.slice(offset + 12, offset + recordSize));
+      let plain;
+      try {
+        plain = await subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: encryptionAad(part, sequence) }, key, cipher);
+      } catch { throw Error(ui('دادهٔ رمزگذاری‌شده آسیب دیده است.')); }
+      if (plain.byteLength !== length) throw Error(ui('دادهٔ رمزگذاری‌شده آسیب دیده است.'));
+      output.push(new Blob([plain]));
+      offset += recordSize;
+    }
+    return output;
+  }
+
   const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
     for (let i = 0; i < 8; i++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
     return value;
@@ -458,10 +504,12 @@
   async function crc32(blob, chunks) {
     let value = 0xffffffff;
     const chunkSize = 1024 * 1024;
-    for (let start = 0; start < blob.size; start += chunkSize) {
-      const bytes = new Uint8Array(await blob.slice(start, start + chunkSize).arrayBuffer());
-      for (let i = 0; i < bytes.length; i++) value = (value >>> 8) ^ crcTable[(value ^ bytes[i]) & 255];
-      if (chunks) chunks.push(new Blob([bytes]));
+    for (const source of Array.isArray(blob) ? blob : [blob]) {
+      for (let start = 0; start < source.size; start += chunkSize) {
+        const bytes = new Uint8Array(await source.slice(start, start + chunkSize).arrayBuffer());
+        for (let i = 0; i < bytes.length; i++) value = (value >>> 8) ^ crcTable[(value ^ bytes[i]) & 255];
+        if (chunks) chunks.push(source.slice(start, start + chunkSize));
+      }
     }
     return (value ^ 0xffffffff) >>> 0;
   }
@@ -477,8 +525,102 @@
     return new Blob([json, length, partMagic]);
   }
 
-  async function readPart(file, carrier) {
-    await carrierType(file, carrier);
+  async function detectPartType(file) {
+    const bytes = await readFile(file.slice(0, 12));
+    try { return imageType(bytes); } catch {}
+    try { return audioType(bytes, file); } catch {
+      throw Error(ui('فایل باید عکس PNG یا JPEG، یا موسیقی WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR یا WMA باشد.'));
+    }
+  }
+
+  async function restoreArchiveType(file) {
+    const bytes = await readFile(file.slice(0, 8));
+    if ([[80, 75, 3, 4], [80, 75, 5, 6]].some((signature) => sameBytes(bytes, signature))) return 'zip';
+    if (sameBytes(bytes, [82, 97, 114, 33, 26, 7]) && (bytes[6] === 0 || (bytes[6] === 1 && bytes[7] === 0))) {
+      if (file.size < 20) throw archiveIssue('فایل ZIP یا RAR معتبر نیست یا آسیب دیده است.');
+      return 'rar';
+    }
+    if (/\.(?:zip|rar)$/i.test(file.name)) throw archiveIssue('فایل ZIP یا RAR معتبر نیست یا آسیب دیده است.');
+    return null;
+  }
+
+  function archiveIssue(message, timeout = false) {
+    const error = Error(ui(message));
+    error.cloboxArchive = true;
+    error.cloboxTimeout = timeout;
+    return error;
+  }
+
+  function archiveDeadline(promise, timeout = 45000) {
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(archiveIssue('زمان باز کردن آرشیو به پایان رسید. آرشیو کوچک‌تری یا با فرمت رایج‌تری را امتحان کن.', true)), timeout);
+    });
+    return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+  }
+
+  async function readArchiveParts(file, budget, isCurrent) {
+    if (!Number.isSafeInteger(file.size) || file.size > maxArchiveFile) throw archiveIssue('حجم فایل آرشیو باید حداکثر ۲۵۶ مگابایت باشد.');
+    const ArchiveApi = window.CloBoxArchive;
+    if (!ArchiveApi) throw archiveIssue('باز کردن آرشیو در این نسخهٔ مرورگر در دسترس نیست.');
+    let opened = null;
+    try {
+      opened = await archiveDeadline(ArchiveApi.open(file));
+      if (!isCurrent()) return null;
+      const archiveEncrypted = await archiveDeadline(opened.hasEncryptedData());
+      if (!isCurrent()) return null;
+      if (archiveEncrypted) {
+        throw archiveIssue('این آرشیو خودش رمز دارد. نسخهٔ بدون رمز آرشیو را انتخاب کن؛ رمز فایل‌های CloBox را در فیلد بازیابی وارد کن.');
+      }
+      if (!isCurrent()) return null;
+      const entries = await archiveDeadline(opened.getFilesArray());
+      if (!isCurrent()) return null;
+      if (!entries.length && archiveEncrypted === null) {
+        throw archiveIssue('این آرشیو خودش رمز دارد یا قابل خواندن نیست. نسخهٔ بدون رمز و سالم آرشیو را انتخاب کن.');
+      }
+      const candidates = entries.filter((entry) => partNamePattern.test(entry.file?.name || ''));
+      if (!candidates.length) throw archiveIssue('در این آرشیو هیچ عکس یا موسیقی خروجی پیدا نشد.');
+      if (budget.count + candidates.length > 65535) throw archiveIssue('تعداد فایل‌های داخل آرشیو بیش از حد است.');
+      let expandedSize = 0;
+      for (const entry of candidates) {
+        if (!Number.isSafeInteger(entry.file.size) || entry.file.size < 0) throw archiveIssue('فایل ZIP یا RAR معتبر نیست یا آسیب دیده است.');
+        expandedSize += entry.file.size;
+        if (!Number.isSafeInteger(expandedSize) || expandedSize > maxArchiveExtracted - budget.size) {
+          throw archiveIssue('حجم بازشدهٔ آرشیوها باید حداکثر ۵۱۲ مگابایت باشد.');
+        }
+      }
+      budget.count += candidates.length;
+      budget.size += expandedSize;
+      const extracted = await archiveDeadline(opened.extractSelected(candidates.map((entry) => entry.path)), 120000);
+      if (!isCurrent()) return null;
+      const expected = new Map(candidates.map((entry) => [entry.path, entry.file.size]));
+      let actualSize = 0;
+      for (const entry of extracted) {
+        if (!entry?.file || !expected.has(entry.path) || entry.file.size !== expected.get(entry.path)) {
+          throw archiveIssue('فایل ZIP یا RAR معتبر نیست یا آسیب دیده است.');
+        }
+        actualSize += entry.file.size;
+        if (!Number.isSafeInteger(actualSize) || actualSize > expandedSize) throw archiveIssue('فایل ZIP یا RAR معتبر نیست یا آسیب دیده است.');
+      }
+      if (extracted.length !== candidates.length) throw archiveIssue('فایل ZIP یا RAR معتبر نیست یا آسیب دیده است.');
+      return extracted.map((entry) => entry.file);
+    } catch (error) {
+      if (error?.cloboxArchive) {
+        if (error.cloboxTimeout) window.CloBoxArchiveCancel?.();
+        throw error;
+      }
+      if (/passphrase|password|encrypted/i.test(String(error?.message || error))) {
+        throw archiveIssue('این آرشیو خودش رمز دارد. نسخهٔ بدون رمز آرشیو را انتخاب کن؛ رمز فایل‌های CloBox را در فیلد بازیابی وارد کن.');
+      }
+      if (/entry limit/i.test(String(error?.message || error))) throw archiveIssue('تعداد فایل‌های داخل آرشیو بیش از حد است.');
+      throw archiveIssue('فایل ZIP یا RAR خوانده نشد؛ آرشیو ممکن است آسیب دیده یا فرمتش پشتیبانی نشده باشد.');
+    } finally {
+      if (opened) await archiveDeadline(opened.close(), 5000).catch(() => window.CloBoxArchiveCancel?.());
+    }
+  }
+
+  async function readPart(file) {
+    await detectPartType(file);
     const footerSize = 4 + partMagic.length;
     const end = file.size - footerSize;
     if (end < 8) throw Error(ui('یکی از فایل‌ها تکهٔ CloBox ندارد.'));
@@ -499,8 +641,20 @@
       throw Error(ui('مشخصات یکی از تکه‌ها آسیب دیده است.'));
     }
     const [start, stop] = partRange(part.size, part.total, part.index);
+    const plainLength = stop - start;
+    const encrypted = part.enc !== undefined;
+    let payloadLength = plainLength;
+    if (encrypted) {
+      const chunks = Math.ceil(plainLength / encryptionChunkSize);
+      const payloadSize = plainLength + chunks * 28;
+      if (!validEncryption(part.enc) || typeof part.encHash !== 'string' || part.encHash !== await encryptionHash(part.enc) ||
+          part.chunks !== chunks || part.payloadSize !== payloadSize) {
+        throw Error(ui('مشخصات یکی از تکه‌ها آسیب دیده است.'));
+      }
+      payloadLength = payloadSize;
+    }
     const payloadEnd = end - length;
-    const payloadStart = payloadEnd - (stop - start);
+    const payloadStart = payloadEnd - payloadLength;
     if (payloadStart < 8) throw Error(ui('یکی از تکه‌ها ناقص است.'));
     return { ...part, blob: file.slice(payloadStart, payloadEnd) };
   }
@@ -552,65 +706,64 @@
 
   function renderParts(root) {
     const picker = (id, label) => `<div class="field"><span class="label" id="mp${id}Label">${label}</span>
-      <input id="mp${id}" type="file" accept=".png,.jpg,.jpeg" multiple hidden>
+      <input id="mp${id}" type="file" accept="${id === 'Parts' ? restoreAccept : partAccept}" multiple hidden>
       <div class="row" role="group" aria-labelledby="mp${id}Label"><button type="button" class="btn btn-soft" id="mp${id}Add">${icon('upload')} افزودن فایل‌ها</button>
         <span class="badge" aria-live="polite"><span id="mp${id}Count">0</span> <span>فایل انتخاب‌شده</span></span>
         <button type="button" class="btn btn-ghost btn-sm" id="mp${id}Clear" hidden>پاک کردن فهرست</button></div>
       <span class="help">فایل‌ها را یکجا یا در چند نوبت اضافه کن.</span>
       <details id="mp${id}Details" hidden><summary>فایل‌های اضافه‌شده</summary><ol class="clobox-steps" id="mp${id}List"></ol></details></div>`;
     root.innerHTML = `<div class="surface clobox-file">
-      <div class="field"><label class="label" for="mpCarrier">نوع فایل‌های نگهدارنده</label>
-        <select id="mpCarrier"><option value="image">عکس‌های PNG یا JPEG</option><option value="audio">موسیقی‌های رایج</option></select></div>
       <div class="seg wide" id="mpTabs"><button type="button" class="active" aria-pressed="true" aria-controls="mpSplitForm">تقسیم فایل</button>
       <button type="button" aria-pressed="false" aria-controls="mpJoinForm">بازسازی فایل</button></div>
       <form id="mpSplitForm" class="clobox-file"><div class="field"><label class="label" for="mpFile">فایل اصلی</label><input id="mpFile" type="file" required></div>
-        ${picker('Covers', 'عکس‌های PNG یا JPEG')}
-        <p class="help" id="mpSplitHelp">یک عکس خروجی به‌ازای هر عکس ورودی ساخته می‌شود. اگر فقط یک عکس بدهی، کل فایل داخل همان عکس قرار می‌گیرد.</p>
+        <label class="check"><input id="mpEncrypt" type="checkbox"><span>رمزگذاری فایل</span></label>
+        <div id="mpPasswordFields" hidden>
+          <div class="field"><label class="label" for="mpPassword">رمز</label><input id="mpPassword" type="password" minlength="8" autocomplete="new-password" dir="ltr"></div>
+          <div class="field"><label class="label" for="mpPasswordConfirm">تکرار رمز</label><input id="mpPasswordConfirm" type="password" minlength="8" autocomplete="new-password" dir="ltr"></div>
+          <p class="help" id="mpPasswordHelp">رمز باید حداقل ۸ نویسه باشد. یک کلید بازیابی هم دریافت می‌کنی؛ اگر رمز را فراموش کردی، با همان کلید می‌توانی فایل را برگردانی.</p>
+        </div>
+        ${picker('Covers', 'عکس‌ها یا موسیقی‌های نگهدارنده')}
+        <p class="help" id="mpSplitHelp">عکس‌ها یا موسیقی‌ها را با هم انتخاب کن. برای هر فایل ورودی یک خروجی با همان فرمت ساخته می‌شود. فرمت‌های رایج شامل PNG، JPEG، WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR و WMA هستند.</p>
         <div class="row"><button class="btn btn-primary" id="mpSplit">ساخت فایل‌های خروجی</button><span class="help" id="mpSplitStatus" role="status"></span></div>
         <div class="clobox-file" id="mpResults" hidden>
+          <div class="clobox-recovery" id="mpRecovery" hidden>
+            <strong>کلید بازیابی</strong>
+            <p class="help">این کلید را جدا از فایل‌های خروجی و در جای امنی نگه دار. فقط رمز اصلی یا این کلید می‌تواند فایل را باز کند؛ اگر هر دو را از دست بدهی، بازیابی ممکن نیست.</p>
+            <div class="row"><input id="mpRecoveryKey" type="text" readonly dir="ltr" aria-label="کلید بازیابی"><button type="button" class="btn btn-soft btn-sm" id="mpRecoveryCopy">${icon('copy')} کپی کلید</button><button type="button" class="btn btn-ghost btn-sm" id="mpRecoveryDownload">${icon('download')} دریافت کلید</button></div>
+          </div>
           <div class="row"><strong id="mpResultTitle">فایل‌های آمادهٔ دانلود</strong><button type="button" class="btn btn-soft btn-sm" id="mpZip">${icon('download')} دانلود همه در یک ZIP</button></div>
           <ol class="clobox-steps" id="mpResultList"></ol>
         </div>
       </form>
-      <form id="mpJoinForm" class="clobox-file" hidden>${picker('Parts', 'همهٔ عکس‌های خروجی')}
-        <p class="help" id="mpJoinHelp">عکس‌های خروجی را انتخاب کن تا یک فایل اصلی برگردد. اگر عکس‌ها را یکجا در ZIP گرفتی، اول آن را باز کن. ترتیب عکس‌ها مهم نیست.</p>
+      <form id="mpJoinForm" class="clobox-file" hidden>${picker('Parts', 'همهٔ عکس‌ها، موسیقی‌ها یا آرشیوهای خروجی')}
+        <div class="field"><label class="label" for="mpJoinSecret">رمز یا کلید بازیابی</label><input id="mpJoinSecret" type="password" autocomplete="current-password" dir="ltr"></div>
+        <p class="help" id="mpJoinSecretHelp">اگر فایل‌های خروجی رمزگذاری شده باشند، رمز یا کلید بازیابی را وارد کن. برای خروجی‌های بدون رمز این فیلد را خالی بگذار.</p>
+        <p class="help" id="mpJoinHelp">عکس‌ها یا موسیقی‌های خروجی را مستقیم یا در یک فایل ZIP یا RAR انتخاب کن تا یک فایل اصلی برگردد. ترتیب فایل‌ها مهم نیست. اگر خود آرشیو رمز دارد، نسخهٔ بدون رمز آن را انتخاب کن.</p>
         <div class="row"><button class="btn btn-primary" id="mpJoin">بازسازی و دانلود فایل اصلی</button><span class="help" id="mpJoinStatus" role="status"></span></div>
       </form>
-      <p class="help" id="mpWarning">عکس‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. تکه‌ها رمزگذاری نمی‌شوند.</p>
+      <p class="help" id="mpWarning">فایل‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. بعضی پخش‌کننده‌های موسیقی ممکن است به دادهٔ اضافه حساس باشند؛ نسخهٔ اصلی موسیقی را نگه دار. اگر رمزگذاری را فعال کنی، برای بازیابی به رمز یا کلید بازیابی نیاز داری.</p>
     </div>`;
     const $ = (id) => root.querySelector('#mp' + id);
-    let carrier = 'image';
     let ready = [];
+    let recoveryKey = '';
     let splitRevision = 0;
-
-    function carrierCopy() {
-      return carrier === 'audio' ? {
-        accept: '.wav,.mp3,.m4a,.ogg,.oga,.opus,.flac,.webm,.aac,.aiff,.amr,.wma',
-        picker: 'موسیقی‌های رایج',
-        joinPicker: 'همهٔ موسیقی‌های خروجی',
-        splitHelp: 'یک موسیقی خروجی به‌ازای هر موسیقی ورودی ساخته می‌شود. اگر فقط یک موسیقی بدهی، کل فایل داخل همان موسیقی قرار می‌گیرد. فرمت‌های رایج شامل WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR و WMA هستند.',
-        joinHelp: 'موسیقی‌های خروجی را انتخاب کن تا یک فایل اصلی برگردد. اگر موسیقی‌ها را یکجا در ZIP گرفتی، اول آن را باز کن. ترتیب موسیقی‌ها مهم نیست.',
-        warning: 'موسیقی‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. تکه‌ها رمزگذاری نمی‌شوند و بعضی پخش‌کننده‌ها ممکن است به دادهٔ اضافه حساس باشند؛ نسخهٔ اصلی موسیقی را نگه دار.'
-      } : {
-        accept: '.png,.jpg,.jpeg',
-        picker: 'عکس‌های PNG یا JPEG',
-        joinPicker: 'همهٔ عکس‌های خروجی',
-        splitHelp: 'یک عکس خروجی به‌ازای هر عکس ورودی ساخته می‌شود. اگر فقط یک عکس بدهی، کل فایل داخل همان عکس قرار می‌گیرد.',
-        joinHelp: 'عکس‌های خروجی را انتخاب کن تا یک فایل اصلی برگردد. اگر عکس‌ها را یکجا در ZIP گرفتی، اول آن را باز کن. ترتیب عکس‌ها مهم نیست.',
-        warning: 'عکس‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. تکه‌ها رمزگذاری نمی‌شوند.'
-      };
-    }
+    let joinRevision = 0;
 
     function clearResults() {
       splitRevision++;
       ready = [];
+      recoveryKey = '';
       $('Results').hidden = true;
+      $('Recovery').hidden = true;
+      $('RecoveryKey').value = '';
       $('ResultList').replaceChildren();
       $('SplitStatus').textContent = '';
     }
 
     function renderResults() {
       $('Results').hidden = !ready.length;
+      $('Recovery').hidden = !recoveryKey;
+      $('RecoveryKey').value = recoveryKey;
       $('Zip').hidden = ready.length < 2;
       $('ResultList').replaceChildren();
       for (const { name, bytes, blob } of ready) {
@@ -628,24 +781,41 @@
     }
 
     function refreshCarrier() {
-      const copy = carrierCopy();
-      $('Covers').accept = copy.accept;
-      $('Parts').accept = copy.accept;
-      $('CoversLabel').textContent = ui(copy.picker);
-      $('PartsLabel').textContent = ui(copy.joinPicker);
-      $('SplitHelp').textContent = ui(copy.splitHelp);
-      $('JoinHelp').textContent = ui(copy.joinHelp);
-      $('Warning').textContent = ui(copy.warning);
+      $('Covers').accept = partAccept;
+      $('Parts').accept = restoreAccept;
+      $('CoversLabel').textContent = ui('عکس‌ها یا موسیقی‌های نگهدارنده');
+      $('PartsLabel').textContent = ui('همهٔ عکس‌ها، موسیقی‌ها یا آرشیوهای خروجی');
+      $('SplitHelp').textContent = ui('عکس‌ها یا موسیقی‌ها را با هم انتخاب کن. برای هر فایل ورودی یک خروجی با همان فرمت ساخته می‌شود. فرمت‌های رایج شامل PNG، JPEG، WAV، MP3، M4A، OGG، OPUS، FLAC، WebM، AAC، AIFF، AMR و WMA هستند.');
+      $('JoinHelp').textContent = ui('عکس‌ها یا موسیقی‌های خروجی را مستقیم یا در یک فایل ZIP یا RAR انتخاب کن تا یک فایل اصلی برگردد. ترتیب فایل‌ها مهم نیست. اگر خود آرشیو رمز دارد، نسخهٔ بدون رمز آن را انتخاب کن.');
+      $('Warning').textContent = ui('فایل‌های خروجی را بدون تغییر یا فشرده‌سازی نگه دار. بعضی پخش‌کننده‌های موسیقی ممکن است به دادهٔ اضافه حساس باشند؛ نسخهٔ اصلی موسیقی را نگه دار. اگر رمزگذاری را فعال کنی، برای بازیابی به رمز یا کلید بازیابی نیاز داری.');
       renderResults();
     }
 
     $('File').onchange = clearResults;
+    $('Encrypt').onchange = () => {
+      $('PasswordFields').hidden = !$('Encrypt').checked;
+      if (!$('Encrypt').checked) {
+        $('Password').value = '';
+        $('PasswordConfirm').value = '';
+      }
+      clearResults();
+    };
+    $('Password').oninput = clearResults;
+    $('PasswordConfirm').oninput = clearResults;
+    $('JoinSecret').oninput = () => { joinRevision++; };
+    $('RecoveryCopy').onclick = () => { if (recoveryKey) copy(recoveryKey); };
+    $('RecoveryDownload').onclick = () => {
+      if (!recoveryKey) return;
+      download('clobox-recovery-key.txt', `${ui('کلید بازیابی CloBox')}\n\n${recoveryKey}\n\n${ui('این کلید را جدا از فایل‌های خروجی و در جای امنی نگه دار.')}\n`);
+    };
 
     function collectFiles(id) {
       const files = [];
       const input = $(id);
       const list = $(id + 'List');
       function renderList(reset = true) {
+        if (id === 'Parts') joinRevision++;
+        if (reset && id === 'Parts') $('JoinStatus').textContent = '';
         if (reset && id === 'Covers') clearResults();
         $(id + 'Count').textContent = files.length;
         $(id + 'Clear').hidden = $(id + 'Details').hidden = !files.length;
@@ -677,19 +847,10 @@
 
     const coverSelection = collectFiles('Covers');
     const partSelection = collectFiles('Parts');
-    $('Carrier').onchange = () => {
-      carrier = $('Carrier').value;
-      coverSelection.files.length = 0;
-      partSelection.files.length = 0;
-      coverSelection.render();
-      partSelection.render();
-      clearResults();
-      $('JoinStatus').textContent = '';
-      refreshCarrier();
-    };
 
     const buttons = [...$('Tabs').querySelectorAll('button')];
     buttons.forEach((tab) => tab.onclick = () => {
+      joinRevision++;
       for (const button of buttons) {
         const active = button === tab;
         button.classList.toggle('active', active);
@@ -722,24 +883,47 @@
       const total = files.length;
       if (!input || !total) throw Error(ui('یک فایل اصلی و دست‌کم یک فایل نگهدارنده انتخاب کن.'));
       if (total > 65535 || input.size > 0xffffffff || input.size < total) throw Error(ui('اندازهٔ فایل برای این تعداد فایل نگهدارنده مناسب نیست.'));
+      if ($('Encrypt').checked && input.size > maxEncryptedFile) throw Error(ui('برای رمزگذاری، اندازهٔ فایل باید حداکثر ۵۱۲ مگابایت باشد.'));
       clearResults();
       const revision = splitRevision;
+      let encryption = null;
+      if ($('Encrypt').checked) {
+        const password = $('Password').value;
+        if (password.length < 8) throw Error(ui('رمز باید حداقل ۸ نویسه باشد.'));
+        if (password !== $('PasswordConfirm').value) throw Error(ui('رمز و تکرار آن یکسان نیستند.'));
+        status.textContent = ui('در حال آماده‌سازی رمزنگاری…');
+        encryption = await createEncryption(password);
+        if (splitRevision !== revision) return;
+      }
       status.textContent = ui('در حال ساخت خروجی‌ها…');
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
       const manifest = { id, name: input.name, size: input.size, total };
       const entries = [];
       for (const [index, file] of files.entries()) {
         if (splitRevision !== revision) return;
-        const [extension, mime] = await carrierType(file, carrier);
+        const [extension, mime] = await detectPartType(file);
         const [start, end] = partRange(input.size, total, index);
         const data = input.slice(start, end);
+        let payloadParts = [data];
+        let payloadSize = data.size;
+        let encryptionMeta = {};
+        if (encryption) {
+          const encrypted = await encryptPart(data, encryption.dataKey, manifest, index, encryption.encHash);
+          if (splitRevision !== revision) return;
+          payloadParts = encrypted.records;
+          payloadSize = encrypted.payloadSize;
+          encryptionMeta = { enc: encryption.descriptor, encHash: encryption.encHash, chunks: encrypted.chunks, payloadSize: encrypted.payloadSize };
+        }
         const chunks = [];
-        const metadata = { ...manifest, index, crc: await crc32(data, chunks) };
+        const metadata = { ...manifest, index, ...encryptionMeta, crc: await crc32(payloadParts, chunks) };
         const name = `${id.slice(0, 8)}-${String(index + 1).padStart(String(total).length, '0')}.${extension}`;
-        entries.push({ name, bytes: data.size, blob: new Blob([file, ...chunks, partFooter(metadata)], { type: mime }) });
+        entries.push({ name, bytes: payloadSize, blob: new Blob([file, ...chunks, partFooter(metadata)], { type: mime }) });
       }
       if (splitRevision !== revision) return;
       ready = entries;
+      recoveryKey = encryption?.recoveryKey || '';
+      $('Password').value = '';
+      $('PasswordConfirm').value = '';
       renderResults();
       status.textContent = total === 1 ? ui('خروجی آماده شد.') : ui('خروجی‌ها آماده شدند.');
     });
@@ -752,21 +936,39 @@
       try {
         const zip = await storedZip(entries);
         if (ready !== entries) return;
-        download(carrier === 'audio' ? 'clobox-audio-parts.zip' : 'clobox-image-parts.zip', zip);
+        download('clobox-parts.zip', zip);
         $('SplitStatus').textContent = ui('ZIP آماده شد.');
       } catch (error) { if (ready === entries) $('SplitStatus').textContent = error.message; }
       finally { $('Zip').disabled = false; }
     };
 
     makeFormHandler('Join', async (status) => {
-      const files = [...partSelection.files];
-      if (!files.length) throw Error(ui('فایل‌های خروجی را انتخاب کن.'));
+      const revision = ++joinRevision;
+      const selected = [...partSelection.files];
+      if (!selected.length) throw Error(ui('فایل‌های خروجی را انتخاب کن.'));
+      const files = [];
+      const archiveBudget = { size: 0, count: 0 };
+      for (const file of selected) {
+        const type = await restoreArchiveType(file);
+        if (joinRevision !== revision) return;
+        if (type) {
+          status.textContent = ui('در حال باز کردن آرشیو…');
+          const extracted = await readArchiveParts(file, archiveBudget, () => joinRevision === revision);
+          if (joinRevision !== revision) return;
+          for (const partFile of extracted) files.push(partFile);
+        } else files.push(file);
+      }
+      if (files.length > 65535) throw archiveIssue('تعداد فایل‌های داخل آرشیو بیش از حد است.');
+      status.textContent = ui('در حال پردازش…');
       const parts = new Map();
       let original;
       for (const file of files) {
-        const part = await readPart(file, carrier);
+        const part = await readPart(file);
+        if (joinRevision !== revision) return;
         original ||= part;
-        if (['id', 'name', 'size', 'total'].some((key) => original[key] !== part[key])) throw Error(ui('فایل‌ها به یک فایل مشترک تعلق ندارند.'));
+        if (['id', 'name', 'size', 'total'].some((key) => original[key] !== part[key]) ||
+            Boolean(original.enc) !== Boolean(part.enc) ||
+            (original.enc && (JSON.stringify(original.enc) !== JSON.stringify(part.enc) || original.encHash !== part.encHash))) throw Error(ui('فایل‌ها به یک فایل مشترک تعلق ندارند.'));
         if (parts.has(part.index)) throw Error(ui('یکی از فایل‌ها دوبار انتخاب شده است.'));
         parts.set(part.index, part);
       }
@@ -775,15 +977,29 @@
         status.textContent = `${ui('تعداد فایل‌های جاافتاده')}: ${missing}`;
         return;
       }
+      let dataKey = null;
+      if (original.enc) {
+        const secret = $('JoinSecret').value;
+        if (!secret) throw Error(ui('رمز یا کلید بازیابی را وارد کن.'));
+        status.textContent = ui('در حال رمزگشایی…');
+        dataKey = await unwrapEncryptionKey(original.enc, secret);
+        if (joinRevision !== revision) return;
+      }
       const ordered = [];
       for (let index = 0; index < original.total; index++) {
-        const { blob, crc } = parts.get(index);
+        const part = parts.get(index);
         const chunks = [];
-        if (await crc32(blob, chunks) !== crc) throw Error(ui('دادهٔ داخل یکی از فایل‌ها آسیب دیده است.'));
-        ordered.push(...chunks);
+        const crc = await crc32(part.blob, original.enc ? null : chunks);
+        if (joinRevision !== revision) return;
+        if (crc !== part.crc) throw Error(ui('دادهٔ داخل یکی از فایل‌ها آسیب دیده است.'));
+        const plain = original.enc ? await decryptPart(part.blob, part, dataKey) : chunks;
+        if (joinRevision !== revision) return;
+        ordered.push(...plain);
       }
+      if (joinRevision !== revision) return;
       const filename = original.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim();
       download(filename || 'clobox-restored.bin', new Blob(ordered));
+      $('JoinSecret').value = '';
       status.textContent = ui('فایل اصلی بازسازی شد.');
     });
 
@@ -794,7 +1010,11 @@
     };
     document.addEventListener('clobox-language-change', languageChange);
     refreshCarrier();
-    return () => document.removeEventListener('clobox-language-change', languageChange);
+    return () => {
+      splitRevision++;
+      joinRevision++;
+      document.removeEventListener('clobox-language-change', languageChange);
+    };
   }
 
   [
@@ -802,7 +1022,6 @@
     ['url-params', 'convert', 'link', 'ویرایش پارامترهای لینک', 'پارامترها را بخوان، تغییر بده یا اضافه کن و لینک نهایی را کپی کن.', renderUrl],
     ['translate', 'convert', 'letters', 'مترجم فارسی و انگلیسی', 'ترجمهٔ آنلاین متن کوتاه از فارسی به انگلیسی و برعکس.', renderTranslate],
     ['subtitle', 'convert', 'text', 'تعمیر زیرنویس فارسی', 'تبدیل زیرنویس به UTF-8 و اصلاح حروف به‌هم‌ریخته.', renderSubtitle],
-    ['archive-image', 'convert', 'image', 'آرشیو داخل عکس', 'افزودن ZIP یا RAR به PNG یا JPEG و استخراج دوبارهٔ آن.', renderArchive],
     ['archive-parts', 'convert', 'image', 'تقسیم فایل بین چند فایل', 'یک فایل را بین عکس‌ها یا موسیقی‌ها تقسیم کن و بعد فایل اصلی را از همهٔ خروجی‌ها برگردان.', renderParts],
   ].forEach(([id, cat, symbol, title, desc, render]) => register({ id, cat, icon: symbol, title, desc, short: desc, render }));
 })();
