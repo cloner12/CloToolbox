@@ -545,7 +545,7 @@ window.CloBoxEnglish = {
   "ساخت و دانلود": "Build and download",
   "ساخت کیوآر": "QR construction",
   "ساخت کیوآر از این محتوا": "Making QR from this content",
-  "ساخت کیوآر خوشگل، خواندن کیوآر از عکس و دوربین، کد مورس، عدد و حرف، تبدیل مبنا، هش، آی‌پی و ده‌ها ابزار کوچک برنامه‌نویسی — همه در یک جعبه.": "Create beautiful QR, read QR from photo and camera, morse code, number and letter, base conversion, hash, IP and dozens of small programming tools — all in one box.",
+  "کیوآر، تبدیل، محاسبه، پردازش فایل و ابزارهای برنامه‌نویسی؛ سریع، ساده و همه در یک جعبه.": "QR codes, conversions, calculations, file processing and developer tools; fast, simple and all in one box.",
   "ساخت کیوآر ممکن نشد": "It was not possible to create a QR code",
   "ساخت کیوآر گرادیانی و خوشگل با لوگو، خواندن از عکس یا دوربین، و تبدیل وای‌فای و مخاطب به کد.": "Create gradient and beautiful QR code with logo, read from photo or camera, and convert Wi-Fi and contact to code.",
   "ساختار فایل XLSX خوانده نشد.": "The structure of the XLSX file could not be read.",

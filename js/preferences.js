@@ -425,7 +425,7 @@
     document.getElementById('mobileLanguageToggle').onclick = toggleLanguage;
     const picker = document.getElementById('themePicker');
     const sideFoot = document.querySelector('.side-foot');
-    if (sideFoot && !sideFoot.contains(picker)) sideFoot.insertBefore(picker, sideFoot.querySelector('.version'));
+    if (sideFoot && !sideFoot.contains(picker)) sideFoot.appendChild(picker);
     const summary = picker.querySelector('summary');
     const close = document.getElementById('themeClose');
     picker.querySelectorAll('[data-theme-choice]').forEach((swatch) => {

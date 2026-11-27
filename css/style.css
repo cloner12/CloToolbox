@@ -119,11 +119,11 @@ svg:has(> use[href^="#i-"]){fill:none;stroke:currentColor;stroke-width:1.8;strok
 .nav-item.active svg{color:var(--accent-2);filter:drop-shadow(0 0 7px rgba(34,211,238,.35))}
 .nav-empty{padding:22px 12px;font-size:11.5px;color:var(--muted-2);text-align:center;line-height:2}
 .side-foot{
-  display:flex;align-items:center;gap:7px;padding-top:12px;margin-top:4px;
+  display:flex;align-items:center;justify-content:space-between;gap:7px;padding-top:12px;margin-top:4px;
   border-top:1px solid var(--line);font-size:10px;color:var(--muted-2);
 }
 .status-dot{width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 10px rgba(52,211,153,.8)}
-.version{margin-inline-start:auto;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-family:var(--mono);font-size:9px;color:var(--muted)}
+.version{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-family:var(--mono);font-size:9px;color:var(--muted)}
 .scrim{position:fixed;inset:0;z-index:55;background:rgba(2,4,9,.62);backdrop-filter:blur(3px)}
 
 /* ---------- layout ---------- */

@@ -222,7 +222,7 @@
       '<section class="home-hero">' +
         '<div class="hero-copy">' +
           '<h1 class="hero-title">جعبه‌ابزار <span class="grad-text">CloBox</span></h1>' +
-          '<p class="hero-sub">ساخت کیوآر خوشگل، خواندن کیوآر از عکس و دوربین، کد مورس، عدد و حرف، تبدیل مبنا، هش، آی‌پی و ده‌ها ابزار کوچک برنامه‌نویسی — همه در یک جعبه.</p>' +
+          '<p class="hero-sub">کیوآر، تبدیل، محاسبه، پردازش فایل و ابزارهای برنامه‌نویسی؛ سریع، ساده و همه در یک جعبه.</p>' +
           '<div class="hero-search">' +
             icon('search').replace('<svg', '<svg class="search-ico"') +
             '<input id="heroSearch" type="search" placeholder="دنبال چه ابزاری می‌گردی؟ مثلاً QR، هش، مبنا…" autocomplete="off" aria-label="جستجوی ابزار" />' +

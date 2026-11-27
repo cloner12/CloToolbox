@@ -205,7 +205,19 @@
   function loadDraft() {
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
-      if (raw) draft = validateConfig(JSON.parse(raw));
+      if (raw) {
+        draft = validateConfig(JSON.parse(raw));
+        let migrated = false;
+        for (const patch of draft?.patches || []) {
+          if (patch.root === 'sidebar' && patch.route === '*' && patch.type === 'style' &&
+              patch.path.length === 2 && patch.path[0] === 3 && patch.path[1] === 0 &&
+              patch.value.translate === '-39px') {
+            patch.value.translate = '0px';
+            migrated = true;
+          }
+        }
+        if (migrated) saveDraft();
+      }
     } catch { draft = null; }
   }
 
