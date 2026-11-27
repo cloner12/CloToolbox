@@ -126,6 +126,7 @@
       CloBox
     </a>
     <span class="head-clock" id="headClock" aria-hidden="true"></span>
+    <button type="button" class="icon-btn command-launcher" id="commandLauncher" aria-label="مرکز فرمان" title="مرکز فرمان">/</button>
     <button type="button" class="btn btn-soft btn-sm mobile-language-toggle" id="mobileLanguageToggle" aria-label="Switch to English" lang="en">EN</button>
   </header>
 
@@ -192,6 +193,22 @@
 </main>
 
 <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<div class="command-center" id="commandCenter" hidden>
+  <div class="command-backdrop" data-command-close></div>
+  <section class="command-dialog" role="dialog" aria-modal="true" aria-label="مرکز فرمان">
+    <div class="command-search">
+      <svg aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="commandInput" type="text" placeholder="جستجوی ابزار یا نوشتن / برای فرمان‌ها…" aria-label="جستجوی ابزار و فرمان" autocomplete="off" spellcheck="false" />
+      <button class="icon-btn" id="commandClose" type="button" aria-label="بستن"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="command-results" id="commandResults" role="listbox" aria-label="نتایج جستجو"></div>
+    <footer class="command-footer">
+      <span>برای فرمان‌ها یک <b>/</b> بنویس</span>
+      <span class="command-keys"><kbd>↑</kbd><kbd>↓</kbd><span>انتخاب</span><kbd>Esc</kbd><span>بستن</span></span>
+    </footer>
+  </section>
+</div>
 
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/vendor/jsQR.js"></script>

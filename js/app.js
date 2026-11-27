@@ -136,6 +136,128 @@
     return hay.includes(norm(q));
   }
 
+  let commandOpen = false;
+  let commandItems = [];
+  let commandIndex = 0;
+  let commandReturnFocus = null;
+
+  function t(fa, en) {
+    return document.documentElement.lang === 'en' ? en : fa;
+  }
+
+  function commandActions() {
+    const unlocked = window.CloBoxAdmin?.isUnlocked();
+    const actions = [
+      { id: 'home', icon: 'home', label: t('رفتن به خانه', 'Go home'), desc: t('صفحهٔ اصلی و همهٔ ابزارها', 'Homepage and all tools'), aliases: ['home', 'خانه', 'صفحه اصلی'] },
+      { id: 'language', icon: 'globe', label: t('تغییر زبان', 'Switch language'), desc: t('جابه‌جایی بین فارسی و انگلیسی', 'Switch between Persian and English'), aliases: ['lang', 'language', 'زبان', 'فارسی', 'english'] },
+      { id: 'appearance', icon: 'color', label: t('شخصی‌سازی ظاهر', 'Customize appearance'), desc: t('بازکردن رنگ‌ها و تم‌ها از منو', 'Open colors and themes from the menu'), aliases: ['theme', 'appearance', 'ظاهر', 'رنگ', 'تم'] },
+    ];
+    if (unlocked) actions.push({
+      id: 'admin', icon: 'settings', label: t('بخش مدیریت محتوا', 'Content admin'), desc: t('ویرایش محلی صفحه‌ها و ابزارها', 'Edit pages and tools locally'), aliases: ['admin', 'مدیریت', 'ادمین', 'ویرایش'],
+    });
+    return actions;
+  }
+
+  function openCommand(value = '') {
+    const center = $('#commandCenter');
+    if (!center) return;
+    commandReturnFocus = document.activeElement;
+    commandOpen = true;
+    commandIndex = 0;
+    center.hidden = false;
+    document.body.classList.add('clobox-command-open');
+    closeSidebar();
+    const input = $('#commandInput');
+    input.value = value;
+    renderCommands();
+    input.focus();
+    input.select();
+  }
+
+  function closeCommand(restoreFocus = true) {
+    const center = $('#commandCenter');
+    if (!center || !commandOpen) return;
+    commandOpen = false;
+    center.hidden = true;
+    document.body.classList.remove('clobox-command-open');
+    document.body.style.overflow = '';
+    if (restoreFocus && commandReturnFocus?.isConnected) commandReturnFocus.focus({ preventScroll: true });
+  }
+
+  function renderCommands() {
+    const input = $('#commandInput');
+    const results = $('#commandResults');
+    if (!input || !results) return;
+    const value = input.value.trim();
+    const isCommand = value.startsWith('/');
+    const query = norm(isCommand ? value.slice(1) : value);
+    const actions = commandActions();
+    if (isCommand && ['admin', 'مدیریت', 'ادمین'].includes(query) && !window.CloBoxAdmin?.isUnlocked()) {
+      actions.push({ id: 'admin', icon: 'lock', label: t('ورود به مدیریت محتوا', 'Open content admin'), desc: t('قفل محلی؛ تغییرها فقط در این مرورگر ذخیره می‌شوند', 'Local lock; changes stay in this browser'), aliases: ['admin', 'مدیریت', 'ادمین'] });
+    }
+    const filteredActions = actions.filter((action) => !query || norm([action.label, action.desc, ...action.aliases].join(' ')).includes(query));
+    const tools = isCommand && query && !filteredActions.length ? [] : TOOLS.filter((tool) => getTool(tool.id) && (!query || toolMatches(tool, query))).slice(0, isCommand ? 6 : 14);
+    commandItems = [...filteredActions, ...tools.map((tool) => ({ id: tool.id, icon: tool.icon, label: tool.navTitle || tool.title, desc: tool.short, aliases: [], tool: true }))];
+    commandIndex = Math.max(0, Math.min(commandIndex, commandItems.length - 1));
+    results.innerHTML = commandItems.length ? commandItems.map((item, index) =>
+      '<button class="command-result' + (index === commandIndex ? ' is-active' : '') + '" type="button" role="option" aria-selected="' + (index === commandIndex) + '" data-command-index="' + index + '">' +
+        '<span class="command-result-icon">' + icon(item.icon) + '</span>' +
+        '<span class="command-result-copy"><strong>' + esc(window.CloBoxLocale?.text(item.label) || item.label) + '</strong><small>' + esc(window.CloBoxLocale?.text(item.desc) || item.desc) + '</small></span>' +
+        '<span class="command-result-kind">' + esc(item.tool ? t('ابزار', 'Tool') : t('فرمان', 'Action')) + '</span>' +
+      '</button>').join('') : '<div class="command-empty">' + esc(t('چیزی پیدا نشد؛ نام ابزار یا فرمان دیگری را امتحان کن.', 'Nothing found. Try another tool or command.')) + '</div>';
+    const active = results.querySelector('.is-active');
+    active?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function runCommand(index) {
+    const item = commandItems[index];
+    if (!item) return;
+    closeCommand(false);
+    if (item.tool) {
+      if (location.hash === '#/' + item.id) route();
+      else location.hash = '#/' + item.id;
+      return;
+    }
+    if (item.id === 'home') {
+      if (location.hash === '#/' || !location.hash) route();
+      else location.hash = '#/';
+    }
+    if (item.id === 'language') document.getElementById('mobileLanguageToggle')?.click();
+    if (item.id === 'appearance') {
+      openSidebar();
+      setTimeout(() => {
+        const picker = $('#themePicker');
+        if (!picker) return;
+        picker.open = true;
+        picker.querySelector('summary')?.focus();
+      }, 60);
+    }
+    if (item.id === 'admin') {
+      window.CloBoxAdmin?.open();
+      window.CloBoxAdmin?.showPanel();
+    }
+  }
+
+  function setupCommandCenter() {
+    $('#commandLauncher')?.addEventListener('click', () => openCommand());
+    $('#commandClose')?.addEventListener('click', () => closeCommand());
+    $('[data-command-close]')?.addEventListener('click', () => closeCommand());
+    $('#commandInput')?.addEventListener('input', () => { commandIndex = 0; renderCommands(); });
+    $('#commandResults')?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-command-index]');
+      if (button) runCommand(Number(button.dataset.commandIndex));
+    });
+    $('#commandResults')?.addEventListener('pointermove', (event) => {
+      const button = event.target.closest('[data-command-index]');
+      if (!button || Number(button.dataset.commandIndex) === commandIndex) return;
+      commandIndex = Number(button.dataset.commandIndex);
+      $$('.command-result', $('#commandResults')).forEach((node, index) => {
+        node.classList.toggle('is-active', index === commandIndex);
+        node.setAttribute('aria-selected', String(index === commandIndex));
+      });
+    });
+  }
+
   function renderNav() {
     const nav = $('#nav');
     if (!nav) return;
@@ -222,7 +344,7 @@
       '<section class="home-hero">' +
         '<div class="hero-copy">' +
           '<h1 class="hero-title">جعبه‌ابزار <span class="grad-text">CloBox</span></h1>' +
-          '<p class="hero-sub">کیوآر، تبدیل، محاسبه، پردازش فایل و ابزارهای برنامه‌نویسی؛ سریع، ساده و همه در یک جعبه.</p>' +
+          '<p class="hero-sub">ابزارهای آنلاین برای تبدیل، محاسبه، متن، فایل و کدنویسی.</p>' +
           '<div class="hero-search">' +
             icon('search').replace('<svg', '<svg class="search-ico"') +
             '<input id="heroSearch" type="search" placeholder="دنبال چه ابزاری می‌گردی؟ مثلاً QR، هش، مبنا…" autocomplete="off" aria-label="جستجوی ابزار" />' +
@@ -254,7 +376,7 @@
 
     const heroInput = $('#heroSearch');
     heroInput.value = state.q;
-    heroInput.addEventListener('input', (e) => setQuery(e.target.value));
+    heroInput.addEventListener('input', handleSearchInput);
     heroInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -366,6 +488,14 @@
     ctx.arcTo(x, y + h, x, y, radius);
     ctx.arcTo(x, y, x + w, y, radius);
     ctx.closePath();
+  }
+
+  function handleSearchInput(event) {
+    if (event.target.value.startsWith('/')) {
+      event.target.value = '';
+      setQuery('');
+      openCommand('/');
+    } else setQuery(event.target.value);
   }
 
   function setQuery(value) {
@@ -529,8 +659,9 @@
     $('#scrim') && $('#scrim').addEventListener('click', closeSidebar);
     syncSidebarAccessibility();
 
+    setupCommandCenter();
     const sideSearch = $('#sideSearch');
-    sideSearch && sideSearch.addEventListener('input', (e) => setQuery(e.target.value));
+    sideSearch?.addEventListener('input', handleSearchInput);
 
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-copy], [data-copy-target]');
@@ -546,10 +677,44 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      if (commandOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeCommand();
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!commandItems.length) return;
+          commandIndex = (commandIndex + (e.key === 'ArrowDown' ? 1 : -1) + commandItems.length) % commandItems.length;
+          renderCommands();
+          $('#commandInput')?.focus();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          runCommand(commandIndex);
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          $('#commandInput')?.focus();
+        }
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (window.innerWidth <= 1024) openSidebar();
         setTimeout(() => sideSearch && sideSearch.focus(), 60);
+        return;
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const target = e.target;
+        if (target === sideSearch || target?.id === 'heroSearch') {
+          if (!target.value) {
+            e.preventDefault();
+            openCommand();
+          }
+          return;
+        }
+        if (!target.closest('input, textarea, select, [contenteditable="true"]')) {
+          e.preventDefault();
+          openCommand();
+        }
       }
       if (e.key === 'Escape') closeSidebar();
     });
@@ -562,6 +727,7 @@
     tickClock();
     document.addEventListener('clobox-language-change', () => {
       tickClock();
+      if (commandOpen) renderCommands();
       applyNavFilter();
       applyHomeFilter();
       window.CloBoxContent?.applyPatches(state.current ? 'tool:' + state.current : 'home');

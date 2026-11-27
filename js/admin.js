@@ -410,8 +410,14 @@
       : t('پنهان‌کردن پنل برای انتخاب', 'Hide panel to select elements');
   }
 
+  function showPanel() {
+    if (!active) { open(); return; }
+    shell.hidden = false;
+    setPanelHidden(false);
+  }
+
   function open() {
-    if (active) return;
+    if (active) { showPanel(); return; }
     const hash = location.hash || '#/';
     const direct = hash === '#/admin';
     previousHash = direct ? '#/' : hash;
@@ -872,7 +878,7 @@
     for (const button of shell.querySelectorAll('[data-admin-tab]')) button.addEventListener('click', () => showTab(button.dataset.adminTab));
 
     document.addEventListener('click', (event) => {
-      if (!active || !unlocked || event.target.closest('.clobox-admin-shell')) return;
+      if (!active || !unlocked || event.target.closest('.clobox-admin-shell, #commandCenter, #commandLauncher')) return;
       const element = pickElement(event.target);
       if (!element) return;
       event.preventDefault();
@@ -884,8 +890,10 @@
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'a') {
         event.preventDefault();
         open();
+        showPanel();
         return;
       }
+      if (active && event.key === 'Escape' && document.body.classList.contains('clobox-command-open')) return;
       if (active && event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -1131,7 +1139,7 @@
     bindEvents();
     renderLinkGroups();
     renderAuth();
-    window.CloBoxAdmin = { open, close, isActive: () => active, isUnlocked: () => unlocked };
+    window.CloBoxAdmin = { open, close, showPanel, isActive: () => active, isUnlocked: () => unlocked };
     if (location.hash === '#/admin' && !active) app.route();
   }
 

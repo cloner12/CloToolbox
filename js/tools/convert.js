@@ -15,6 +15,11 @@
   const TENS = ['', '', 'بیست', 'سی', 'چهل', 'پنجاه', 'شصت', 'هفتاد', 'هشتاد', 'نود'];
   const HUNDREDS = ['', 'صد', 'دویست', 'سیصد', 'چهارصد', 'پانصد', 'ششصد', 'هفتصد', 'هشتصد', 'نهصد'];
   const SCALES = ['', 'هزار', 'میلیون', 'میلیارد', 'تریلیون', 'کوادریلیون'];
+  const FRACTION_SCALES = ['', 'دهم', 'صدم', 'هزارم', 'ده‌هزارم', 'صد‌هزارم'];
+  for (const scale of ['میلیون', 'میلیارد', 'تریلیون', 'کوادریلیون']) {
+    FRACTION_SCALES.push(scale + 'م', 'ده‌' + scale + 'م', 'صد‌' + scale + 'م');
+  }
+  const FRACTION_VALUES = Object.fromEntries(FRACTION_SCALES.slice(1).map((word, index) => [word, index + 1]));
 
   function threeDigitToWords(n) {
     const parts = [];
@@ -42,6 +47,7 @@
     const intPart = bits[0].replace(/^0+/, '') || '0';
     const fracPart = (bits[1] || '').replace(/0+$/, '');
     if (intPart.length > 18) throw new Error('عدد حداکثر ۱۸ رقم پشتیبانی می‌شود');
+    if (fracPart.length > FRACTION_SCALES.length - 1) throw new Error('بخش اعشاری حداکثر ۱۸ رقم پشتیبانی می‌شود');
     const groups = [];
     let rest = intPart;
     while (rest.length) {
@@ -56,7 +62,13 @@
       words.push(threeDigitToWords(value) + (scale ? ' ' + scale : ''));
     });
     let out = words.join(' و ') || 'صفر';
-    if (fracPart) out += ' ممیز ' + Array.from(fracPart).map((d) => (Number(d) ? ONES[Number(d)] : 'صفر')).join(' و ');
+    if (fracPart) {
+      const fractionWords = Array.from(fracPart).map((digit, index) => {
+        if (!Number(digit)) return '';
+        return ONES[Number(digit)] + ' ' + FRACTION_SCALES[index + 1];
+      }).filter(Boolean);
+      out += ' ممیز ' + fractionWords.join(' و ');
+    }
     return negative ? 'منفی ' + out : out;
   }
 
@@ -72,10 +84,68 @@
   WORD_VALUES['تریلیون'] = 1000000000000;
   WORD_VALUES['کوادریلیون'] = 1000000000000000;
 
+  function fractionWordsToNumber(tokens) {
+    if (!tokens.some((token) => Object.prototype.hasOwnProperty.call(FRACTION_VALUES, token))) return null;
+    const parts = [...tokens];
+    let negative = false;
+    if (parts[0] === 'منفی') { negative = true; parts.shift(); }
+    const decimalIndex = parts.findIndex((token) => token === 'ممیز' || token === 'نقطه');
+    if (decimalIndex >= 0 && parts.slice(0, decimalIndex).some((token) => Object.prototype.hasOwnProperty.call(FRACTION_VALUES, token))) {
+      throw new Error('ممیز باید پیش از عبارت اعشاری بیاید');
+    }
+    const integerTokens = decimalIndex >= 0 ? parts.slice(0, decimalIndex) : [];
+    const fractionTokens = decimalIndex >= 0 ? parts.slice(decimalIndex + 1) : parts;
+    let numerator = 0n;
+    let scaled = 0n;
+    let exponent = 0;
+    let sawDenominator = false;
+    let sawNumerator = false;
+    for (const token of fractionTokens) {
+      if (token === 'و') continue;
+      if (Object.prototype.hasOwnProperty.call(FRACTION_VALUES, token)) {
+        const denominator = FRACTION_VALUES[token];
+        if (!sawNumerator && numerator === 0n) numerator = 1n;
+        if (!sawDenominator) {
+          exponent = denominator;
+          scaled = numerator;
+          sawDenominator = true;
+        } else if (denominator > exponent) {
+          scaled = scaled * (10n ** BigInt(denominator - exponent)) + numerator;
+          exponent = denominator;
+        } else {
+          scaled += numerator * (10n ** BigInt(exponent - denominator));
+        }
+        numerator = 0n;
+        sawNumerator = false;
+        continue;
+      }
+      if (token === 'صفر') { sawNumerator = true; continue; }
+      if (Object.prototype.hasOwnProperty.call(WORD_VALUES, token)) {
+        numerator += BigInt(WORD_VALUES[token]);
+        sawNumerator = true;
+        continue;
+      }
+      if (/^\d+$/.test(token)) {
+        numerator += BigInt(token);
+        sawNumerator = true;
+        continue;
+      }
+      throw new Error('کلمهٔ «' + token + '» را نمی‌شناسم');
+    }
+    if (!sawDenominator) return null;
+    if (numerator !== 0n) throw new Error('بعد از مخرج اعشار، عدد دیگری بدون مخرج معتبر نیست');
+    const integer = integerTokens.length ? wordsToNumber(integerTokens.join(' ')) : '0';
+    const fraction = scaled.toString().padStart(exponent, '0').replace(/0+$/, '');
+    const out = integer + (fraction ? '.' + fraction : '');
+    return negative ? '-' + out : out;
+  }
+
   function wordsToNumber(raw) {
     const text = faToEnDigits(raw).replace(/[،,]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!text) throw new Error('عبارت عددی را وارد کن');
     const tokens = text.split(' ');
+    const fraction = fractionWordsToNumber(tokens);
+    if (fraction !== null) return fraction;
     let negative = false;
     let total = 0n;
     let current = 0n;
